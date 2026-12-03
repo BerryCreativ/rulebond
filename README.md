@@ -48,8 +48,8 @@ npm ci
 anchor keys sync     # fresh clone: gives the program your own local program ID
 mkdir -p .localnet && solana-keygen new --no-bip39-passphrase -o .localnet/test-wallet.json   # local test key only
 npm run build        # anchor build --tools-version v1.57, then copies the IDL to sdk/idl
-npm test             # starts a local validator, runs all 36 tests
-npm run test:unit    # the 25 linter, hashing, recompute and CLI tests, no validator
+npm test             # starts a local validator, runs all 58 tests
+npm run test:unit    # the 40 linter, hashing, recompute, CLI and viewer tests, no validator
 ```
 
 Run the full lifecycle demo on a local validator (it reads one real Binance SOL/USDT candle):
@@ -130,11 +130,11 @@ Program ID (localnet and devnet config): `DG4jho3Ts5tCumahADQrYuj4NDqNHqACx5Yu2b
 | `expire_dispute()` | anyone | state Disputed and two challenge windows have passed since the challenge; ends VOID, both bonds refunded |
 | `arbitrate(outcome)` | arbiter | state Disputed; right side gets both bonds; VOID (255), or an outcome neither side claimed, refunds both |
 
-PDAs: `Market = ["market", creator, market_id u64 LE]`, `Amendment = ["amend", market, version u16 LE]`. Field layout is in `sdk/decode.ts` (a dependency-free decoder, tested against the Anchor client). To use a result, read the `Market` account and check `state == Final` and `final_outcome` (255 means VOID).
+PDAs: `Market = ["market", creator, market_id u64 LE]`, `Amendment = ["amend", market, version u16 LE]`. Field layout is in `sdk/decode.ts` (a dependency-free decoder, tested against the Anchor client). To use a result, read the `Market` account and check `state == Final` and `final_outcome` (255 means VOID). Anyone can create a market with any resolver, arbiter, window and bond, so a program that pays out on a result must also pin the market address it trusts and check `rules_hash`, `resolver`, `arbiter`, `challenge_window` and `bond_lamports`; a market with a 1-second window and a 1-lamport bond is final almost immediately.
 
 ## Tests
 
-`npm test` runs 36 tests. 11 run against a local validator and cover input validation, the on-chain hash matching the canonical hash, the browser decoder matching the Anchor client, the amendment chain and its tamper checks, rules freezing at close, resolver-only proposals and the liveness fallback after resolve-by, exact bond movements for finalize, both arbitration outcomes and VOID, the challenge window in both directions, and rent exemption after payouts. The other 25 cover canonical hashing (including a known SHA-256 vector), base58, the linter, the amendment-chain checker, exact decimal comparison, recompute from a recorded response (including refusing the wrong candle or a read before the value is final), and the CLI's read commands and exit codes.
+`npm test` runs 58 tests. 18 run against a local validator and cover input validation, the on-chain hash matching the canonical hash, the browser decoder matching the Anchor client, the amendment chain and its tamper checks, rules freezing at close, resolver-only proposals and the liveness fallback after resolve-by, exact bond movements for finalize, both arbitration outcomes and VOID, the challenge window in both directions, rent exemption after payouts, the arbiter never being a party to its own dispute, a ruling for an outcome neither side claimed, the silent-arbiter expiry, and the CLI refusing a rules file that disagrees with the chain. The other 40 cover canonical hashing (including a known SHA-256 vector), base58, the linter (including malformed input), the amendment-chain checker, the rules-versus-chain terms check, exact decimal comparison (including numbers with more digits than a double), recompute from a recorded response (including refusing the wrong candle or a read before the value is final), the CLI's cluster and argument handling, and the viewer bundle against a fake DOM (including escaping of hostile rules text).
 
 ## Limits and next steps
 

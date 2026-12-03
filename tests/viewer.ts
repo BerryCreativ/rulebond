@@ -5,7 +5,7 @@ import * as fs from "fs";
 import * as path from "path";
 
 type El = { id: string; innerHTML: string; value: string; hidden: boolean; checked: boolean; listeners: Record<string, () => unknown>; addEventListener(e: string, f: () => unknown): void };
-function setup(search: string) {
+function setup(search: string, patch?: (file: string, body: string) => string) {
   const els: Record<string, El> = {};
   const g = globalThis as any;
   g.document = {
@@ -16,8 +16,8 @@ function setup(search: string) {
   g.location = { search };
   const docs = path.join(__dirname, "..", "docs");
   g.fetch = async (u: string) => {
-    const body = fs.readFileSync(path.join(docs, u));
-    return { json: async () => JSON.parse(body.toString()), text: async () => body.toString() };
+    const body = patch ? patch(u, fs.readFileSync(path.join(docs, u)).toString()) : fs.readFileSync(path.join(docs, u)).toString();
+    return { json: async () => JSON.parse(body), text: async () => body };
   };
   const file = path.join(docs, "app.js");
   delete require.cache[file];
@@ -46,5 +46,22 @@ describe("viewer (docs/app.js, fake DOM)", () => {
     const els = setup("?market=11111111111111111111111111111112&cluster=mainnet");
     await settle();
     expect(els.market.innerHTML).to.contain("Unknown cluster");
+  });
+
+  it("attacker-controlled rules text is escaped everywhere it is rendered (XSS check)", async () => {
+    const evil = `<img src=x onerror="window.pwned=1">`;
+    const els = setup("?demo", (u, body) => {
+      if (!u.endsWith("snapshot.json")) return body;
+      const j = JSON.parse(body);
+      j.rules.v2.question = evil;
+      j.rules.v2.outcomes = [evil, "<script>1</script>"];
+      j.rules.v2.edge_cases = { tie: evil };
+      return JSON.stringify(j);
+    });
+    await settle();
+    for (const id of ["market", "verifyOut", "recomputeOut", "lintOut"]) {
+      expect(els[id]?.innerHTML ?? "", id).to.not.match(/<img|<script/i);
+    }
+    expect(els.market.innerHTML).to.contain("&lt;img");
   });
 });
