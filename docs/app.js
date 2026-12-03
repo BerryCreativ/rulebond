@@ -46,6 +46,27 @@
     }
     return "1".repeat(zeros) + digits.reverse().map((d) => B58[d]).join("");
   }
+  function bs58decode(s) {
+    const bytes = [];
+    for (const ch of s) {
+      let carry = B58.indexOf(ch);
+      if (carry < 0) throw new Error("Invalid base58");
+      for (let j = 0; j < bytes.length; j++) {
+        carry += bytes[j] * 58;
+        bytes[j] = carry & 255;
+        carry >>= 8;
+      }
+      while (carry) {
+        bytes.push(carry & 255);
+        carry >>= 8;
+      }
+    }
+    for (const ch of s) {
+      if (ch !== "1") break;
+      bytes.push(0);
+    }
+    return new Uint8Array(bytes.reverse());
+  }
   var STATES = ["Open", "Proposed", "Disputed", "Final"];
   var OUTCOME_VOID = 255;
   var NONE_OUTCOME = 254;
@@ -201,6 +222,37 @@
     const amendedAfterClose = amendments.filter((a) => a.ts >= m.closeTs);
     if (amendedAfterClose.length) problems.push("an amendment is dated after close");
     return { ok: problems.length === 0, problems, originalHash: amendments[0]?.prevRulesHash ?? m.rulesHash };
+  }
+  var isKey = (s) => {
+    if (typeof s !== "string" || s.length < 32 || s.length > 44) return false;
+    try {
+      const b = bs58decode(s);
+      return b.length === 32 && bs58encode(b) === s;
+    } catch {
+      return false;
+    }
+  };
+  var isoSecs = (s) => typeof s === "string" ? Math.floor(Date.parse(s) / 1e3) : NaN;
+  function checkParams(t, rules) {
+    const fail = [], warn = [];
+    if (!rules || typeof rules !== "object") return { fail, warn };
+    const when = (label, v, chain) => {
+      const ts = isoSecs(v);
+      if (Number.isNaN(ts)) return;
+      if (ts !== chain) fail.push(`${label} in the rules is ${v} but on-chain it is ${new Date(chain * 1e3).toISOString().replace(".000", "")}`);
+    };
+    when("close_time", rules.close_time, t.closeTs);
+    when("resolve_by", rules.resolve_by, t.resolveByTs);
+    for (const [label, v, chain] of [["resolver", rules.resolver, t.resolver], ["arbiter", rules.arbiter, t.arbiter], ["creator", rules.creator, t.creator]]) {
+      if (chain !== void 0 && isKey(v) && v !== chain) fail.push(`${label} in the rules is ${v} but on-chain it is ${chain}`);
+    }
+    if (Array.isArray(rules.outcomes) && rules.outcomes.length !== t.outcomeCount)
+      fail.push(`the rules list ${rules.outcomes.length} outcomes but the market has ${t.outcomeCount}`);
+    if (typeof rules.challenge_window_hours === "number" && Math.round(rules.challenge_window_hours * 3600) !== t.challengeWindow)
+      warn.push(`challenge window in the rules is ${rules.challenge_window_hours}h but on-chain it is ${t.challengeWindow}s`);
+    if (typeof rules.bond_sol === "number" && BigInt(Math.round(rules.bond_sol * 1e9)) !== t.bondLamports)
+      warn.push(`bond in the rules is ${rules.bond_sol} SOL but on-chain it is ${Number(t.bondLamports) / 1e9} SOL`);
+    return { fail, warn };
   }
 
   // sdk/lint.ts
@@ -468,6 +520,7 @@
     const h = toHex(await rulesHash(json));
     const { m, amendments } = current;
     const hist = checkHistory(m, amendments);
+    const terms = checkParams(m, json);
     const versions = [hist.originalHash, ...amendments.map((a) => a.newRulesHash)];
     const idx = versions.indexOf(h);
     const pass = (ok, s) => `<li class="${ok ? "pass" : "fail"}">${ok ? "PASS" : "FAIL"} <span>${esc(s)}</span></li>`;
@@ -478,6 +531,9 @@
     $("verifyOut").innerHTML = `<ul class="checks">
     ${pass(h === m.rulesHash, h === m.rulesHash ? `This file is the current rules (v${m.version}).` : idx >= 0 ? `This file is rules v${idx + 1}, not the current v${m.version}.` : "This file matches no version on-chain.")}
     ${pass(hist.ok, hist.ok ? `Amendment chain is unbroken: ${amendments.length} amendment(s), all before close.` : hist.problems.join("; "))}
+    ${terms.fail.length || terms.warn.length ? "" : pass(true, "The rules file agrees with the on-chain close, resolve-by, parties, window and bond.")}
+    ${terms.fail.map((x) => pass(false, x)).join("")}
+    ${terms.warn.map((x) => `<li class="warn">WARN <span>${esc(x)}</span></li>`).join("")}
     </ul>
     <table class="hist"><tr><th>Version</th><th>Hash</th><th>When</th></tr>
     <tr class="${idx === 0 ? "me" : ""}"><td>v1</td><td><code>${hist.originalHash}</code></td><td>${iso(m.createdTs)}</td></tr>

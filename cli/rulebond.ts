@@ -6,7 +6,7 @@ import * as path from "path";
 import { lintRules, lintText, LintResult } from "../sdk/lint";
 import { rulesHash, toHex, canonicalJson } from "../sdk/canonical";
 import { evaluate } from "../sdk/evaluate";
-import { fetchMarket, fetchAmendments, checkHistory, MarketView, OUTCOME_VOID, NONE_OUTCOME } from "../sdk/decode";
+import { fetchMarket, fetchAmendments, checkHistory, checkParams, MarketView, OUTCOME_VOID, NONE_OUTCOME } from "../sdk/decode";
 
 const IDL_PATH = path.join(__dirname, "..", "sdk", "idl", "rulebond.json");
 const DEFAULT_PROGRAM: string = JSON.parse(fs.readFileSync(IDL_PATH, "utf8")).address;
@@ -118,7 +118,7 @@ Read (no keys):
   recompute <rules.json> [--save file]       fetch the source, hash it, apply the condition
 Write (--keypair <path>):
   create --id <n> --rules <file> --uri <url> --close <iso> --resolve-by <iso>
-         --window <secs> --bond <sol> --resolver <pubkey> --arbiter <pubkey> [--outcomes n]
+         --window <secs> --bond <sol> --resolver <pubkey> --arbiter <pubkey> [--outcomes n] [--force] [--allow-mismatch]
   amend <market> --rules <file> --uri <url> --reason <text>
   propose <market> --outcome <i> --evidence <text> --evidence-uri <url>
   challenge <market> --outcome <i|void> --evidence <text> --evidence-uri <url>
@@ -182,9 +182,14 @@ async function main() {
       const b = ok(hist.ok, hist.ok ? `amendment chain unbroken (${amendments.length} amendment${amendments.length === 1 ? "" : "s"}, all before close)` : hist.problems.join("; "));
       const prior = [hist.originalHash, ...amendments.map((x) => x.newRulesHash)].indexOf(local);
       if (local !== m.rulesHash && prior >= 0) console.log(`  ${C.y}note${C.x} this file is rules v${prior + 1}, not the current version`);
+      const terms = checkParams(m, json);
+      let p = true;
+      if (!terms.fail.length && !terms.warn.length) ok(true, "rules file agrees with the on-chain close, resolve-by, parties, window and bond");
+      for (const x of terms.fail) p = ok(false, x) && p;
+      for (const x of terms.warn) console.log(`  ${C.y}WARN${C.x} ${x}`);
       console.log();
       printLint(lintRules(json as any));
-      process.exitCode = a && b ? 0 : 3;
+      process.exitCode = a && b && p ? 0 : 3;
       return;
     }
     case "create": {
@@ -196,11 +201,17 @@ async function main() {
       if (lint.findings.some((f) => f.severity === "error") && !opt.force)
         throw new Error("Rules have errors. Fix them or pass --force.");
       const toTs = (s: string) => Math.floor(Date.parse(s) / 1000);
-      const { market, sig } = await client.createMarket(payer, {
+      const params = {
         marketId: BigInt(opt.id), rules: json, rulesUri: opt.uri, outcomeCount: Number(opt.outcomes ?? (json as any).outcomes?.length ?? 2),
         closeTs: toTs(opt.close), resolveByTs: toTs(opt["resolve-by"]), challengeWindow: Number(opt.window),
         bondLamports: BigInt(Math.round(Number(opt.bond) * 1e9)), resolver: new PublicKey(opt.resolver), arbiter: new PublicKey(opt.arbiter),
-      });
+      };
+      // The rules hash only covers the file. Refuse to commit a file that contradicts the terms being sent on-chain.
+      const terms = checkParams({ ...params, creator: payer.publicKey.toBase58(), resolver: opt.resolver, arbiter: opt.arbiter }, json);
+      for (const x of [...terms.fail, ...terms.warn]) console.log(`${C.y}mismatch${C.x} ${x}`);
+      if ((terms.fail.length || terms.warn.length) && !opt["allow-mismatch"])
+        throw new Error("The rules file disagrees with the on-chain terms above. Fix the file or the flags, or pass --allow-mismatch.");
+      const { market, sig } = await client.createMarket(payer, params);
       console.log(`market ${market.toBase58()}\ntx     ${sig}`);
       void anchor;
       return;

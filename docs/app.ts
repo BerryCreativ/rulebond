@@ -1,7 +1,7 @@
 // Rulebond viewer: read-only, no wallet. Loads a market from any RPC (or the
 // recorded demo), shows its timeline, re-hashes the rules, checks the
 // amendment chain, grades the rules and recomputes the answer from the source.
-import { decodeMarket, decodeAmendment, fetchMarket, fetchAmendments, checkHistory, MarketView, AmendmentView, OUTCOME_VOID, NONE_OUTCOME } from "../sdk/decode";
+import { decodeMarket, decodeAmendment, fetchMarket, fetchAmendments, checkHistory, checkParams, MarketView, AmendmentView, OUTCOME_VOID, NONE_OUTCOME } from "../sdk/decode";
 import { rulesHash, toHex } from "../sdk/canonical";
 import { lintRules, lintText, LintResult } from "../sdk/lint";
 import { evaluate } from "../sdk/evaluate";
@@ -78,6 +78,7 @@ async function verifyRules() {
   const h = toHex(await rulesHash(json));
   const { m, amendments } = current;
   const hist = checkHistory(m, amendments);
+  const terms = checkParams(m, json);
   const versions = [hist.originalHash, ...amendments.map((a) => a.newRulesHash)];
   const idx = versions.indexOf(h);
   const pass = (ok: boolean, s: string) => `<li class="${ok ? "pass" : "fail"}">${ok ? "PASS" : "FAIL"} <span>${esc(s)}</span></li>`;
@@ -86,6 +87,9 @@ async function verifyRules() {
   $("verifyOut").innerHTML = `<ul class="checks">
     ${pass(h === m.rulesHash, h === m.rulesHash ? `This file is the current rules (v${m.version}).` : idx >= 0 ? `This file is rules v${idx + 1}, not the current v${m.version}.` : "This file matches no version on-chain.")}
     ${pass(hist.ok, hist.ok ? `Amendment chain is unbroken: ${amendments.length} amendment(s), all before close.` : hist.problems.join("; "))}
+    ${terms.fail.length || terms.warn.length ? "" : pass(true, "The rules file agrees with the on-chain close, resolve-by, parties, window and bond.")}
+    ${terms.fail.map((x) => pass(false, x)).join("")}
+    ${terms.warn.map((x) => `<li class="warn">WARN <span>${esc(x)}</span></li>`).join("")}
     </ul>
     <table class="hist"><tr><th>Version</th><th>Hash</th><th>When</th></tr>
     <tr class="${idx === 0 ? "me" : ""}"><td>v1</td><td><code>${hist.originalHash}</code></td><td>${iso(m.createdTs)}</td></tr>

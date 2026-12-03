@@ -170,3 +170,43 @@ export function checkHistory(m: MarketView, amendments: AmendmentView[], v1Hash?
   if (amendedAfterClose.length) problems.push("an amendment is dated after close");
   return { ok: problems.length === 0, problems, originalHash: amendments[0]?.prevRulesHash ?? m.rulesHash };
 }
+
+/** The on-chain terms that traders rely on. A MarketView has all of them. */
+export interface OnChainTerms {
+  creator?: string; resolver: string; arbiter: string; outcomeCount: number;
+  closeTs: number; resolveByTs: number; challengeWindow: number; bondLamports: bigint;
+}
+const isKey = (s: unknown): s is string => {
+  if (typeof s !== "string" || s.length < 32 || s.length > 44) return false;
+  try { const b = bs58decode(s); return b.length === 32 && bs58encode(b) === s; } catch { return false; }
+};
+const isoSecs = (s: unknown) => (typeof s === "string" ? Math.floor(Date.parse(s) / 1000) : NaN);
+
+/**
+ * Compare the terms written in the rules file with the terms that are actually
+ * on-chain. The rules hash only covers the file, so without this check a rules
+ * file can promise a 24h window or a 0.5 SOL bond while the program enforces
+ * something else. `fail` = the file contradicts the chain on who or when;
+ * `warn` = the window or bond differs from what the file states.
+ */
+export function checkParams(t: OnChainTerms, rules: any): { fail: string[]; warn: string[] } {
+  const fail: string[] = [], warn: string[] = [];
+  if (!rules || typeof rules !== "object") return { fail, warn };
+  const when = (label: string, v: unknown, chain: number) => {
+    const ts = isoSecs(v);
+    if (Number.isNaN(ts)) return;
+    if (ts !== chain) fail.push(`${label} in the rules is ${v} but on-chain it is ${new Date(chain * 1000).toISOString().replace(".000", "")}`);
+  };
+  when("close_time", rules.close_time, t.closeTs);
+  when("resolve_by", rules.resolve_by, t.resolveByTs);
+  for (const [label, v, chain] of [["resolver", rules.resolver, t.resolver], ["arbiter", rules.arbiter, t.arbiter], ["creator", rules.creator, t.creator]] as const) {
+    if (chain !== undefined && isKey(v) && v !== chain) fail.push(`${label} in the rules is ${v} but on-chain it is ${chain}`);
+  }
+  if (Array.isArray(rules.outcomes) && rules.outcomes.length !== t.outcomeCount)
+    fail.push(`the rules list ${rules.outcomes.length} outcomes but the market has ${t.outcomeCount}`);
+  if (typeof rules.challenge_window_hours === "number" && Math.round(rules.challenge_window_hours * 3600) !== t.challengeWindow)
+    warn.push(`challenge window in the rules is ${rules.challenge_window_hours}h but on-chain it is ${t.challengeWindow}s`);
+  if (typeof rules.bond_sol === "number" && BigInt(Math.round(rules.bond_sol * 1e9)) !== t.bondLamports)
+    warn.push(`bond in the rules is ${rules.bond_sol} SOL but on-chain it is ${Number(t.bondLamports) / 1e9} SOL`);
+  return { fail, warn };
+}

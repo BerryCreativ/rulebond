@@ -5,6 +5,10 @@ import { Keypair, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { expect } from "chai";
 import { Rulebond } from "../sdk/idl/rulebond";
 import { RulebondClient, OUTCOME_VOID } from "../sdk/client";
+import { spawnSync } from "child_process";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 
 const envProvider = anchor.AnchorProvider.env();
 const provider = new anchor.AnchorProvider(
@@ -139,5 +143,54 @@ describe("review fixes (program)", function () {
     await expectErr(client.arbitrate(arbiter, mk.expire, 0), "WrongState");
     const info = (await conn.getAccountInfo(mk.expire, "confirmed"))!;
     expect(info.lamports).to.be.at.least(await conn.getMinimumBalanceForRentExemption(info.data.length));
+  });
+});
+
+describe("review fixes (cli against a validator)", function () {
+  const root = path.join(__dirname, "..");
+  const run = (...args: string[]) =>
+    spawnSync("npx", ["tsx", "cli/rulebond.ts", ...args], { cwd: root, encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } });
+  const iso = (t: number) => new Date(t * 1000).toISOString().replace(".000", "");
+  const creator = Keypair.generate(), resolver = Keypair.generate(), arbiter = Keypair.generate();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "rb-review-"));
+  const write = (name: string, v: unknown) => { const f = path.join(tmp, name); fs.writeFileSync(f, JSON.stringify(v)); return f; };
+  let market: PublicKey;
+  let closeTs = 0;
+  const base = () => ({
+    schema: "rulebond/rules@1", question: "Will the CLI verify check the terms against the chain?", outcomes: ["YES", "NO"],
+    close_time: iso(closeTs), resolve_by: iso(closeTs + 600), resolver: resolver.publicKey.toBase58(), arbiter: arbiter.publicKey.toBase58(),
+    creator: creator.publicKey.toBase58(), challenge_window_hours: WINDOW / 3600, bond_sol: BOND / LAMPORTS_PER_SOL,
+  });
+
+  before(async function () {
+    this.timeout(60000);
+    await fund(creator);
+    closeTs = (await chainNow()) + 3600;
+    const r = await client.createMarket(creator, {
+      marketId: 3001, rules: base(), rulesUri: "https://example.org/r.json", outcomeCount: 2, closeTs, resolveByTs: closeTs + 600,
+      challengeWindow: WINDOW, bondLamports: BOND, resolver: resolver.publicKey, arbiter: arbiter.publicKey,
+    });
+    market = r.market;
+  });
+
+  it("RB-4: verify passes when the file matches the chain and exits 3 when the file moves the close time", () => {
+    const good = run("verify", market.toBase58(), "--rules", write("good.json", base()), "--rpc", conn.rpcEndpoint);
+    expect(good.stdout).to.contain("agrees with the on-chain");
+    expect(good.status).to.equal(0);
+    const bad = run("verify", market.toBase58(), "--rules", write("bad.json", { ...base(), close_time: iso(closeTs + 86400), bond_sol: 5 }), "--rpc", conn.rpcEndpoint);
+    expect(bad.stdout).to.contain("FAIL close_time in the rules is");
+    expect(bad.stdout).to.contain("WARN bond in the rules is 5 SOL");
+    expect(bad.status).to.equal(3);
+  });
+
+  it("RB-4: create refuses a rules file that contradicts the flags", () => {
+    const kp = write("kp.json", Array.from(Keypair.generate().secretKey));
+    const r = run("create", "--id", "7", "--rules", write("c.json", base()), "--uri", "https://example.org/r.json", "--close", iso(closeTs),
+      "--resolve-by", iso(closeTs + 600), "--window", "86400", "--bond", "0.1", "--resolver", resolver.publicKey.toBase58(),
+      "--arbiter", arbiter.publicKey.toBase58(), "--keypair", kp, "--rpc", conn.rpcEndpoint, "--force");
+    // --force only skips lint errors; the term mismatch must still stop the command before any transaction
+    expect(r.stdout).to.contain("challenge window in the rules is");
+    expect(r.stderr).to.contain("disagrees with the on-chain terms");
+    expect(r.status).to.equal(1);
   });
 });
