@@ -143,3 +143,13 @@ describe("recompute from rules", () => {
     expect(lintRules(a).findings.map((f) => f.code)).to.include("R025");
   });
 });
+
+describe("linter treats the rules file as untrusted input (RB-7)", () => {
+  it("does not throw on wrong types, and reports them", () => {
+    const r = lintRules({ question: 5, outcomes: ["YES", 2], close_time: 7, text: 9 } as any);
+    expect(r.findings.map((x) => x.code)).to.include.members(["R001", "R002"]);
+    expect(() => lintRules(null as any)).to.not.throw();
+    expect(() => lintRules([] as any)).to.not.throw();
+    expect(lintRules("x" as any).grade).to.equal("F");
+  });
+});

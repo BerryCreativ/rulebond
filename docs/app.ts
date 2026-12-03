@@ -121,6 +121,7 @@ async function loadLive() {
   const programId = ($("program") as HTMLInputElement).value.trim() || DEFAULT_PROGRAM;
   $("market").innerHTML = `<p>Loading…</p>`;
   try {
+    if (!rpcUrl) throw new Error(sel === "custom" ? "Enter an RPC URL." : `Unknown cluster "${sel}". Pick devnet, localnet or a custom RPC.`);
     const r = await fetchMarket(rpcUrl, address);
     if (!r) throw new Error("No account at that address on this cluster.");
     if (r.owner !== programId) throw new Error(`That account belongs to ${r.owner}, not the Rulebond program.`);

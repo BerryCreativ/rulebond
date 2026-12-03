@@ -16,6 +16,21 @@ export interface Evaluation {
   outcome: string;
 }
 
+/**
+ * JSON.parse turns every number into a double, so 75.0000000000000001 becomes 75 and a strict ">"
+ * would resolve the wrong way. Where the engine exposes the source text of a number
+ * (reviver context.source: Node 22+, current Chrome, Firefox and Safari), keep that text.
+ */
+export function parseKeepingNumbers(raw: string): unknown {
+  return JSON.parse(raw, function (_k: string, v: unknown, ctx?: { source?: string }) {
+    return typeof v === "number" && typeof ctx?.source === "string" ? ctx.source : v;
+  } as any);
+}
+const DECIMAL = /^-?\d+(\.\d+)?$/;
+function sameValue(a: string, b: string): boolean {
+  return DECIMAL.test(a) && DECIMAL.test(b) ? compareDecimal(a, b) === 0 : a === b;
+}
+
 /** Read a value by a dotted path such as "0.4" or "data.price". */
 export function getPath(obj: unknown, path: string): unknown {
   return path.split(".").filter(Boolean).reduce<any>((o, k) => (o == null ? undefined : o[k]), obj);
@@ -70,12 +85,12 @@ export async function evaluate(
   }
   const raw = await fetchText(src.url);
   const evidenceHash = toHex(await sha256(new TextEncoder().encode(raw)));
-  const doc = JSON.parse(raw);
+  const doc = parseKeepingNumbers(raw);
   // Guard: the response must be the exact record the rules name (e.g. the
   // candle's close time), so nobody can resolve early or on the wrong record.
   if (src.expect) {
     const got = getPath(doc, src.expect.path);
-    if (String(got) !== String(src.expect.equals))
+    if (!sameValue(String(got), String(src.expect.equals)))
       throw new Error(`source returned a different record: ${src.expect.path} is ${String(got)}, rules expect ${src.expect.equals}`);
   }
   const v = getPath(doc, src.path);

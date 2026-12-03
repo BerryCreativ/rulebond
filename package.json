@@ -4,7 +4,7 @@
     "build": "anchor build --tools-version v1.57 && npm run idl",
     "idl": "cp target/idl/rulebond.json target/types/rulebond.ts sdk/idl/",
     "test": "anchor test --skip-build",
-    "test:unit": "NODE_OPTIONS=--no-experimental-strip-types ts-mocha -p ./tsconfig.json -t 60000 tests/lint.ts tests/cli.ts tests/params.ts",
+    "test:unit": "NODE_OPTIONS=--no-experimental-strip-types ts-mocha -p ./tsconfig.json -t 60000 tests/lint.ts tests/cli.ts tests/params.ts tests/evaluate.ts tests/viewer.ts",
     "typecheck": "tsc --noEmit",
     "localnet": "scripts/localnet.sh",
     "demo": "tsx scripts/demo.ts",

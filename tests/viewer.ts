@@ -41,4 +41,10 @@ describe("viewer (docs/app.js, fake DOM)", () => {
     await settle();
     expect(els.verifyOut.innerHTML).to.contain("challenge window in the rules is 24h");
   });
+
+  it("an unknown ?cluster= shows a clear message instead of a broken request (RB-7)", async () => {
+    const els = setup("?market=11111111111111111111111111111112&cluster=mainnet");
+    await settle();
+    expect(els.market.innerHTML).to.contain("Unknown cluster");
+  });
 });

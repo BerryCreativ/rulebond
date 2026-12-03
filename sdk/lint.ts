@@ -95,12 +95,16 @@ function finish(findings: Finding[]): LintResult {
 }
 
 /** Lint a structured Rulebond rules file. */
-export function lintRules(spec: RulesSpec): LintResult {
+export function lintRules(input: RulesSpec): LintResult {
   const out: Finding[] = [];
-  if (!spec.question || spec.question.trim().length < 10)
+  // Rules files are untrusted input: a number where text belongs must be a finding, not a crash.
+  const spec: RulesSpec = input && typeof input === "object" && !Array.isArray(input) ? input : {};
+  if (typeof spec.question !== "string" || spec.question.trim().length < 10)
     out.push(f("R001", "error", "No clear question.", "State the question in one full sentence."));
-  const outcomes = spec.outcomes ?? [];
-  if (outcomes.length < 2)
+  const outcomes = (Array.isArray(spec.outcomes) ? spec.outcomes : []).filter((o): o is string => typeof o === "string");
+  if (Array.isArray(spec.outcomes) && outcomes.length !== spec.outcomes.length)
+    out.push(f("R002", "error", "Outcomes must be a list of text names.", "Use names like [\"YES\",\"NO\"]."));
+  else if (outcomes.length < 2)
     out.push(f("R002", "error", "Fewer than two outcomes.", "List every outcome, e.g. [\"YES\",\"NO\"]."));
   if (new Set(outcomes.map((o) => o.trim().toUpperCase())).size !== outcomes.length)
     out.push(f("R003", "error", "Duplicate outcome names.", "Give each outcome a unique name."));
@@ -152,7 +156,7 @@ export function lintRules(spec: RulesSpec): LintResult {
     out.push(f("R036", "warn", "No rule for cancellation or postponement.", "Say what happens if the event is cancelled or delayed."));
 
   // Language
-  const words = findSubjective(`${spec.question ?? ""} ${spec.text ?? ""}`);
+  const words = findSubjective(`${typeof spec.question === "string" ? spec.question : ""} ${typeof spec.text === "string" ? spec.text : ""}`);
   for (const w of words)
     out.push(f("R040", "warn", `Subjective wording: "${w}".`, "Replace it with a measurable test."));
 

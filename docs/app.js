@@ -295,12 +295,15 @@
     const score = Math.max(0, 100 - findings.reduce((s, x) => s + PENALTY[x.severity], 0));
     return { grade: grade(score, findings.some((x) => x.severity === "error")), score, findings };
   }
-  function lintRules(spec) {
+  function lintRules(input) {
     const out = [];
-    if (!spec.question || spec.question.trim().length < 10)
+    const spec = input && typeof input === "object" && !Array.isArray(input) ? input : {};
+    if (typeof spec.question !== "string" || spec.question.trim().length < 10)
       out.push(f("R001", "error", "No clear question.", "State the question in one full sentence."));
-    const outcomes = spec.outcomes ?? [];
-    if (outcomes.length < 2)
+    const outcomes = (Array.isArray(spec.outcomes) ? spec.outcomes : []).filter((o) => typeof o === "string");
+    if (Array.isArray(spec.outcomes) && outcomes.length !== spec.outcomes.length)
+      out.push(f("R002", "error", "Outcomes must be a list of text names.", 'Use names like ["YES","NO"].'));
+    else if (outcomes.length < 2)
       out.push(f("R002", "error", "Fewer than two outcomes.", 'List every outcome, e.g. ["YES","NO"].'));
     if (new Set(outcomes.map((o) => o.trim().toUpperCase())).size !== outcomes.length)
       out.push(f("R003", "error", "Duplicate outcome names.", "Give each outcome a unique name."));
@@ -344,7 +347,7 @@
     }
     if (!spec.edge_cases?.event_cancelled && !spec.edge_cases?.postponed)
       out.push(f("R036", "warn", "No rule for cancellation or postponement.", "Say what happens if the event is cancelled or delayed."));
-    const words = findSubjective(`${spec.question ?? ""} ${spec.text ?? ""}`);
+    const words = findSubjective(`${typeof spec.question === "string" ? spec.question : ""} ${typeof spec.text === "string" ? spec.text : ""}`);
     for (const w2 of words)
       out.push(f("R040", "warn", `Subjective wording: "${w2}".`, "Replace it with a measurable test."));
     if (!spec.resolver) out.push(f("R050", "error", "No resolver named.", "Name who posts the answer."));
@@ -385,6 +388,15 @@
   }
 
   // sdk/evaluate.ts
+  function parseKeepingNumbers(raw) {
+    return JSON.parse(raw, function(_k, v, ctx) {
+      return typeof v === "number" && typeof ctx?.source === "string" ? ctx.source : v;
+    });
+  }
+  var DECIMAL = /^-?\d+(\.\d+)?$/;
+  function sameValue(a, b) {
+    return DECIMAL.test(a) && DECIMAL.test(b) ? compareDecimal(a, b) === 0 : a === b;
+  }
   function getPath(obj, path) {
     return path.split(".").filter(Boolean).reduce((o, k) => o == null ? void 0 : o[k], obj);
   }
@@ -432,10 +444,10 @@
     }
     const raw = await fetchText(src.url);
     const evidenceHash = toHex(await sha256(new TextEncoder().encode(raw)));
-    const doc = JSON.parse(raw);
+    const doc = parseKeepingNumbers(raw);
     if (src.expect) {
       const got = getPath(doc, src.expect.path);
-      if (String(got) !== String(src.expect.equals))
+      if (!sameValue(String(got), String(src.expect.equals)))
         throw new Error(`source returned a different record: ${src.expect.path} is ${String(got)}, rules expect ${src.expect.equals}`);
     }
     const v = getPath(doc, src.path);
@@ -566,6 +578,7 @@
     const programId = $("program").value.trim() || DEFAULT_PROGRAM;
     $("market").innerHTML = `<p>Loading\u2026</p>`;
     try {
+      if (!rpcUrl) throw new Error(sel === "custom" ? "Enter an RPC URL." : `Unknown cluster "${sel}". Pick devnet, localnet or a custom RPC.`);
       const r = await fetchMarket(rpcUrl, address);
       if (!r) throw new Error("No account at that address on this cluster.");
       if (r.owner !== programId) throw new Error(`That account belongs to ${r.owner}, not the Rulebond program.`);
