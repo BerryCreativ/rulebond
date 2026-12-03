@@ -26,7 +26,7 @@ export interface RulesSpec {
   outcomes?: string[];
   close_time?: string;
   resolve_by?: string;
-  primary_source?: Source & { path?: string };
+  primary_source?: Source & { path?: string; expect?: { path: string; equals: string }; not_before?: string };
   fallback_source?: Source;
   condition?: {
     metric?: string;
@@ -123,6 +123,9 @@ export function lintRules(spec: RulesSpec): LintResult {
   else {
     if (!/^https:\/\//.test(ps.url)) out.push(f("R021", "warn", "Primary source is not an https URL.", "Use the https address."));
     if (!ps.field && !ps.path) out.push(f("R022", "warn", "Primary source does not say which field or number is read.", "Name the field, e.g. 'close' of the 1m candle."));
+    if (ps.path && !ps.expect) out.push(f("R025", "info", "Machine-readable source has no record check.", "Add primary_source.expect (e.g. the candle close time) so the answer cannot be computed from the wrong record."));
+    if (ps.path && !ps.not_before) out.push(f("R026", "info", "Machine-readable source has no not_before time.", "Add primary_source.not_before so nobody reads the value before it is final."));
+    if (ps.not_before && !ISO_WITH_ZONE.test(ps.not_before)) out.push(f("R027", "error", `not_before "${ps.not_before}" has no explicit time zone.`, "Use ISO-8601 with Z or an offset."));
   }
   if (!spec.fallback_source || !spec.fallback_source.url)
     out.push(f("R023", "warn", "No fallback source.", "Name a second source used only if the first is down."));

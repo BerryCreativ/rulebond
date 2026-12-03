@@ -39,7 +39,7 @@ create_market ─► Open ┴─ close_ts ─► propose_outcome (resolver; anyo
 
 ## Quick start
 
-Requirements: Rust (rustup), Solana CLI 4.x (Agave), Anchor CLI 0.32.3, Node.js 20+.
+Requirements: Rust (rustup), Solana CLI 4.x (Agave), Anchor CLI 0.32.3, Node.js 22.6+.
 
 ```bash
 git clone https://github.com/BerryCreativ/rulebond.git && cd rulebond
@@ -47,8 +47,8 @@ npm ci
 anchor keys sync     # fresh clone: gives the program your own local program ID
 mkdir -p .localnet && solana-keygen new --no-bip39-passphrase -o .localnet/test-wallet.json   # local test key only
 npm run build        # anchor build --tools-version v1.57, then copies the IDL to sdk/idl
-npm test             # starts a local validator, runs all tests (30)
-npm run test:unit    # linter, hashing, decoder and recompute tests only, no validator
+npm test             # starts a local validator, runs all 36 tests
+npm run test:unit    # the 25 linter, hashing, recompute and CLI tests, no validator
 ```
 
 Run the full lifecycle demo on a local validator (it reads one real Binance SOL/USDT candle):
@@ -91,7 +91,7 @@ Write commands take `--keypair <file>`: `create`, `amend`, `propose`, `challenge
   "outcomes": ["YES", "NO"],
   "close_time": "2026-12-31T16:55:00Z",
   "resolve_by": "2027-01-01T17:00:00Z",
-  "primary_source": { "name": "Binance spot klines API", "url": "https://data-api.binance.vision/api/v3/klines?symbol=SOLUSDT&interval=1m&endTime=1798736399999&limit=1", "path": "0.4" },
+  "primary_source": { "name": "Binance spot klines API", "url": "https://data-api.binance.vision/api/v3/klines?symbol=SOLUSDT&interval=1m&endTime=1798736399999&limit=1", "path": "0.4", "expect": { "path": "0.6", "equals": "1798736399999" }, "not_before": "2026-12-31T17:00:05Z" },
   "fallback_source": { "name": "Coinbase Exchange SOL-USD 1m candles", "url": "https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=60" },
   "condition": { "operator": ">", "threshold": "75.00", "precision": "source precision, no rounding", "observation": "the 1m candle closing at 2026-12-31T17:00:00Z" },
   "edge_cases": { "tie": "A close of exactly 75.00 resolves NO.", "source_unavailable": "...", "event_cancelled": "..." },
@@ -99,7 +99,7 @@ Write commands take `--keypair <file>`: `create`, `amend`, `propose`, `challenge
 }
 ```
 
-The full example is `examples/sol-above-75.rules.json`. The hash is SHA-256 over canonical JSON (keys sorted, no whitespace, UTF-8), so key order and formatting never change it. For `recompute`, a binary market resolves to `outcomes[0]` when the condition holds and `outcomes[1]` when it does not.
+The full example is `examples/sol-above-75.rules.json`. The hash is SHA-256 over canonical JSON (keys sorted, no whitespace, UTF-8), so key order and formatting never change it. `primary_source.path` names the field to read, and `primary_source.expect` names a field that must match exactly (here the candle's close time), so `recompute` refuses to answer from a different record. `primary_source.not_before` stops it from reading the source before the value is final. For `recompute`, a binary market resolves to `outcomes[0]` when the condition holds and `outcomes[1]` when it does not.
 
 ### Lint checks
 
@@ -107,7 +107,7 @@ The full example is `examples/sol-above-75.rules.json`. The hash is SHA-256 over
 |---|---|---|
 | R001-R003 | error | clear question; at least two outcomes; no duplicates |
 | R010-R012 | error | close and resolve-by present, ISO-8601 with a zone, resolve-by after close |
-| R020-R024 | error/warn | primary source URL (https), which field is read, fallback source, rule if the source is down |
+| R020-R027 | error/warn/info | primary source URL (https), which field is read, fallback source, rule if the source is down, record check and not-before time for machine-readable sources |
 | R030-R036 | error/warn/info | operator, threshold, precision, observation time, tie rule for strict comparisons, cancellation rule |
 | R040 | warn | subjective words ("major", "significant", "credible", "at the discretion", ...) |
 | R050-R057 | error/warn/info | resolver and arbiter named and different, challenge window of 24h or more, bond stated |
@@ -132,7 +132,7 @@ PDAs: `Market = ["market", creator, market_id u64 LE]`, `Amendment = ["amend", m
 
 ## Tests
 
-`npm test` runs 30 tests on a local validator: input validation, the on-chain hash matching the canonical hash, the browser decoder matching the Anchor client, the amendment chain and its tamper checks, rules freezing at close, resolver-only proposals and the liveness fallback after resolve-by, exact bond movements for finalize, both arbitration outcomes and VOID, the challenge window in both directions, and rent exemption after payouts. Unit tests cover canonical hashing (including a known SHA-256 vector), base58, the linter, exact decimal comparison and recompute from a recorded response.
+`npm test` runs 36 tests. 11 run against a local validator and cover input validation, the on-chain hash matching the canonical hash, the browser decoder matching the Anchor client, the amendment chain and its tamper checks, rules freezing at close, resolver-only proposals and the liveness fallback after resolve-by, exact bond movements for finalize, both arbitration outcomes and VOID, the challenge window in both directions, and rent exemption after payouts. The other 25 cover canonical hashing (including a known SHA-256 vector), base58, the linter, the amendment-chain checker, exact decimal comparison, recompute from a recorded response (including refusing the wrong candle or a read before the value is final), and the CLI's read commands and exit codes.
 
 ## Limits and next steps
 

@@ -267,6 +267,9 @@
     else {
       if (!/^https:\/\//.test(ps.url)) out.push(f("R021", "warn", "Primary source is not an https URL.", "Use the https address."));
       if (!ps.field && !ps.path) out.push(f("R022", "warn", "Primary source does not say which field or number is read.", "Name the field, e.g. 'close' of the 1m candle."));
+      if (ps.path && !ps.expect) out.push(f("R025", "info", "Machine-readable source has no record check.", "Add primary_source.expect (e.g. the candle close time) so the answer cannot be computed from the wrong record."));
+      if (ps.path && !ps.not_before) out.push(f("R026", "info", "Machine-readable source has no not_before time.", "Add primary_source.not_before so nobody reads the value before it is final."));
+      if (ps.not_before && !ISO_WITH_ZONE.test(ps.not_before)) out.push(f("R027", "error", `not_before "${ps.not_before}" has no explicit time zone.`, "Use ISO-8601 with Z or an offset."));
     }
     if (!spec.fallback_source || !spec.fallback_source.url)
       out.push(f("R023", "warn", "No fallback source.", "Name a second source used only if the first is down."));
@@ -364,15 +367,26 @@
         throw new Error(`Unknown operator ${op}`);
     }
   }
-  async function evaluate(spec, fetchText = async (u) => (await fetch(u)).text()) {
+  async function evaluate(spec, fetchText = async (u) => (await fetch(u)).text(), nowMs = Date.now()) {
     const src = spec.primary_source;
     const c = spec.condition;
     if (!src?.url || !src.path) throw new Error("rules need primary_source.url and primary_source.path to recompute");
     if (!c?.operator || c.threshold === void 0) throw new Error("rules need condition.operator and condition.threshold");
     if (!spec.outcomes || spec.outcomes.length !== 2) throw new Error("recompute supports binary markets");
+    if (src.not_before) {
+      const t = Date.parse(src.not_before);
+      if (Number.isNaN(t)) throw new Error(`primary_source.not_before is not a valid time: ${src.not_before}`);
+      if (nowMs < t) throw new Error(`too early: the source value is not final until ${src.not_before}`);
+    }
     const raw = await fetchText(src.url);
     const evidenceHash = toHex(await sha256(new TextEncoder().encode(raw)));
-    const v = getPath(JSON.parse(raw), src.path);
+    const doc = JSON.parse(raw);
+    if (src.expect) {
+      const got = getPath(doc, src.expect.path);
+      if (String(got) !== String(src.expect.equals))
+        throw new Error(`source returned a different record: ${src.expect.path} is ${String(got)}, rules expect ${src.expect.equals}`);
+    }
+    const v = getPath(doc, src.path);
     if (v === void 0 || v === null) throw new Error(`path ${src.path} not found in source response`);
     const value = String(v);
     const threshold = String(c.threshold);
@@ -381,7 +395,7 @@
     return { sourceUrl: src.url, evidenceHash, raw, value, operator: c.operator, threshold, holds, outcomeIndex, outcome: spec.outcomes[outcomeIndex] };
   }
 
-  // web/app.ts
+  // docs/app.ts
   var $ = (id) => document.getElementById(id);
   var esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var iso = (t) => t ? new Date(t * 1e3).toISOString().replace(".000", "").replace("T", " ").replace("Z", " UTC") : "";

@@ -48,19 +48,37 @@ export function applyOperator(value: string, op: string, threshold: string): boo
 }
 
 export interface EvalSpec extends RulesSpec {
-  primary_source?: RulesSpec["primary_source"] & { path?: string };
+  primary_source?: RulesSpec["primary_source"] & { path?: string; expect?: { path: string; equals: string }; not_before?: string };
 }
 
 /** Binary markets: condition true -> outcomes[0], false -> outcomes[1]. */
-export async function evaluate(spec: EvalSpec, fetchText: (u: string) => Promise<string> = async (u) => (await fetch(u)).text()): Promise<Evaluation> {
+export async function evaluate(
+  spec: EvalSpec,
+  fetchText: (u: string) => Promise<string> = async (u) => (await fetch(u)).text(),
+  nowMs: number = Date.now()
+): Promise<Evaluation> {
   const src = spec.primary_source;
   const c = spec.condition;
   if (!src?.url || !src.path) throw new Error("rules need primary_source.url and primary_source.path to recompute");
   if (!c?.operator || c.threshold === undefined) throw new Error("rules need condition.operator and condition.threshold");
   if (!spec.outcomes || spec.outcomes.length !== 2) throw new Error("recompute supports binary markets");
+  // Guard: never read the source before the observed value is final.
+  if (src.not_before) {
+    const t = Date.parse(src.not_before);
+    if (Number.isNaN(t)) throw new Error(`primary_source.not_before is not a valid time: ${src.not_before}`);
+    if (nowMs < t) throw new Error(`too early: the source value is not final until ${src.not_before}`);
+  }
   const raw = await fetchText(src.url);
   const evidenceHash = toHex(await sha256(new TextEncoder().encode(raw)));
-  const v = getPath(JSON.parse(raw), src.path);
+  const doc = JSON.parse(raw);
+  // Guard: the response must be the exact record the rules name (e.g. the
+  // candle's close time), so nobody can resolve early or on the wrong record.
+  if (src.expect) {
+    const got = getPath(doc, src.expect.path);
+    if (String(got) !== String(src.expect.equals))
+      throw new Error(`source returned a different record: ${src.expect.path} is ${String(got)}, rules expect ${src.expect.equals}`);
+  }
+  const v = getPath(doc, src.path);
   if (v === undefined || v === null) throw new Error(`path ${src.path} not found in source response`);
   const value = String(v);
   const threshold = String(c.threshold);

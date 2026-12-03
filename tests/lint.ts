@@ -113,7 +113,7 @@ describe("recompute from rules", () => {
   it("recomputes the outcome and the evidence hash from a recorded response", async () => {
     const spec = load("sol-above-75.rules.json");
     const raw = '[[1798736340000,"70.88","70.95","70.85","70.91","1200.5",1798736399999,"85123.4",310,"600.1","42561.2","0"]]';
-    const e = await evaluate(spec, async () => raw);
+    const e = await evaluate(spec, async () => raw, Date.parse("2027-01-01T00:00:00Z"));
     expect(e.value).to.equal("70.91");
     expect(e.holds).to.equal(false);
     expect(e.outcome).to.equal("NO");
@@ -121,7 +121,25 @@ describe("recompute from rules", () => {
   });
   it("an exact tie resolves to the second outcome for a strict >", async () => {
     const spec = load("sol-above-75.rules.json");
-    const e = await evaluate(spec, async () => '[[0,"1","1","1","75.00000000"]]');
+    const e = await evaluate(spec, async () => '[[0,"1","1","1","75.00000000","1",1798736399999]]', Date.parse("2027-01-01T00:00:00Z"));
     expect(e.outcome).to.equal("NO");
+  });
+  it("refuses to resolve from the wrong record (e.g. an earlier, unfinished candle)", async () => {
+    const spec = load("sol-above-75.rules.json");
+    let msg = "";
+    try { await evaluate(spec, async () => '[[0,"1","1","1","80.00","1",1798736339999]]', Date.parse("2027-01-01T00:00:00Z")); } catch (e: any) { msg = e.message; }
+    expect(msg).to.contain("different record");
+  });
+  it("refuses to read the source before not_before, without fetching it", async () => {
+    const spec = load("sol-above-75.rules.json");
+    let fetched = false, msg = "";
+    try { await evaluate(spec, async () => { fetched = true; return "[]"; }, Date.parse("2026-12-31T16:59:30Z")); } catch (e: any) { msg = e.message; }
+    expect(msg).to.contain("too early");
+    expect(fetched).to.equal(false);
+  });
+  it("lint notes a machine-readable source with no record check", () => {
+    const a = load("sol-above-75.rules.json");
+    delete a.primary_source.expect;
+    expect(lintRules(a).findings.map((f) => f.code)).to.include("R025");
   });
 });

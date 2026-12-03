@@ -70,6 +70,8 @@ async function main() {
       name: "Binance spot klines API",
       url: `https://data-api.binance.vision/api/v3/klines?symbol=SOLUSDT&interval=1m&endTime=${M * 1000 - 1}&limit=1`,
       path: "0.4",
+      expect: { path: "0.6", equals: String(M * 1000 - 1) },
+      not_before: iso(M + 2),
       field: `close price (index 4) of the candle with close time ${M * 1000 - 1} ms`,
     },
     fallback_source: { name: "Coinbase Exchange SOL-USD 1m candles", url: "https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=60", field: `close of the candle starting ${iso(M - 60)}` },

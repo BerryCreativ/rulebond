@@ -10,8 +10,13 @@
   "primary_source": {
     "name": "Binance spot klines API",
     "url": "https://data-api.binance.vision/api/v3/klines?symbol=SOLUSDT&interval=1m&endTime=1798736399999&limit=1",
-    "field": "close price (index 4) of the one candle returned, whose close time is 1798736399999 ms",
-    "path": "0.4"
+    "path": "0.4",
+    "expect": {
+      "path": "0.6",
+      "equals": "1798736399999"
+    },
+    "not_before": "2026-12-31T17:00:05Z",
+    "field": "close price (index 4) of the one candle returned, whose close time is 1798736399999 ms"
   },
   "fallback_source": {
     "name": "Coinbase Exchange SOL-USD 1m candles",
