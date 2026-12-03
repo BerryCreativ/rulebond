@@ -136,13 +136,21 @@ PDAs: `Market = ["market", creator, market_id u64 LE]`, `Amendment = ["amend", m
 
 `npm test` runs 58 tests. 18 run against a local validator and cover input validation, the on-chain hash matching the canonical hash, the browser decoder matching the Anchor client, the amendment chain and its tamper checks, rules freezing at close, resolver-only proposals and the liveness fallback after resolve-by, exact bond movements for finalize, both arbitration outcomes and VOID, the challenge window in both directions, rent exemption after payouts, the arbiter never being a party to its own dispute, a ruling for an outcome neither side claimed, the silent-arbiter expiry, and the CLI refusing a rules file that disagrees with the chain. The other 40 cover canonical hashing (including a known SHA-256 vector), base58, the linter (including malformed input), the amendment-chain checker, the rules-versus-chain terms check, exact decimal comparison (including numbers with more digits than a double), recompute from a recorded response (including refusing the wrong candle or a read before the value is final), the CLI's cluster and argument handling, and the viewer bundle against a fake DOM (including escaping of hostile rules text).
 
-## Limits and next steps
+## Known limits
 
-- Not audited. Use small bonds.
-- The arbiter is trusted to rule on disputes. A market is only as good as the arbiter it names, which is why the arbiter's key is public and cannot be the resolver. If the arbiter stays silent for two challenge windows after a challenge, anyone can call `expire_dispute`: the market ends VOID and each side gets its own bond back.
+Rulebond is a hackathon build. It was reviewed once (findings RB-1 to RB-15, the High and Medium bugs are fixed and tested), but it is **not audited**. Use small bonds.
+
+- **The arbiter is trusted.** A market is only as good as the arbiter it names. The arbiter's key is public, and it cannot be the resolver, the proposer or the challenger. If the arbiter stays silent for two challenge windows after a challenge, anyone can call `expire_dispute`: the market ends VOID and each side gets its own bond back.
+- **No on-chain minimums.** The program does not set a minimum challenge window or bond, and `resolve_by` is not capped. A market with a 1-second window and a 1-lamport bond is valid, and is effectively unchallengeable. Venues should set sane values; the linter flags windows under 24 hours, and `verify` shows the real on-chain window and bond next to what the rules file says.
+- **Amendments are allowed until close.** Every change is public and dated, but there is no notice period, so a change can land seconds before close. Check the amendment history before you trade.
+- **No VOID proposal.** The resolver can only propose a listed outcome. VOID can come only from the arbiter, either by ruling it or by `expire_dispute`.
+- **The viewer and `recompute` fetch URLs the rules name.** The viewer loads the market's `rules_uri` when it opens a market, and `recompute` (CLI and browser) fetches the rules' primary source URL. The host sees the request. Do not run the CLI against rules you do not trust from a machine with private network access.
+- **Rent is not reclaimed.** Market (about 0.0076 SOL) and Amendment (about 0.0033 SOL) accounts are never closed, so that rent stays locked.
 - Rules and evidence files live off-chain at their URI. Only their hashes are on-chain, so anyone holding the file can prove it is the one that was committed.
 - `recompute` handles binary markets with one numeric field from a JSON source. Other market types still get the commitment, amendments, bonds and linting.
-- Next: SPL-token bonds, and a CPI helper so a market program can require a Final Rulebond record before payout.
+- Tested on a local validator only. It has not been deployed to devnet or mainnet.
+
+Next: minimum windows and bonds, SPL-token bonds, closing accounts to reclaim rent, and a CPI helper so a market program can require a Final Rulebond record before payout.
 
 ## License
 

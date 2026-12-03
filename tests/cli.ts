@@ -4,7 +4,11 @@ import * as path from "path";
 
 const root = path.join(__dirname, "..");
 const run = (...args: string[]) =>
-  spawnSync("npx", ["tsx", "cli/rulebond.ts", ...args], { cwd: root, encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } });
+  spawnSync("npx", ["tsx", "cli/rulebond.ts", ...args], {
+    cwd: root,
+    encoding: "utf8",
+    env: { ...process.env, NO_COLOR: "1" },
+  });
 
 describe("cli (read commands)", function () {
   this.timeout(60000);
@@ -32,7 +36,9 @@ describe("cli (cluster and argument handling)", function () {
   this.timeout(60000);
   const key = path.join(require("os").tmpdir(), `rb-cli-kp-${process.pid}.json`);
   const fs = require("fs");
-  before(() => fs.writeFileSync(key, JSON.stringify(Array.from(require("@solana/web3.js").Keypair.generate().secretKey))));
+  before(() =>
+    fs.writeFileSync(key, JSON.stringify(Array.from(require("@solana/web3.js").Keypair.generate().secretKey)))
+  );
   after(() => fs.rmSync(key, { force: true }));
   const market = "11111111111111111111111111111112";
 
@@ -49,12 +55,45 @@ describe("cli (cluster and argument handling)", function () {
   });
 
   it("create rejects a deadline with no time zone and a non-numeric window before touching the network", () => {
-    const common = ["create", "--id", "1", "--rules", "examples/sol-above-75.rules.json", "--uri", "https://example.org/r.json",
-      "--bond", "0.1", "--resolver", market, "--arbiter", "11111111111111111111111111111113", "--keypair", key, "--rpc", "http://127.0.0.1:1"];
-    const noZone = run(...common, "--close", "2026-12-31T16:55:00", "--resolve-by", "2027-01-01T17:00:00Z", "--window", "60");
+    const common = [
+      "create",
+      "--id",
+      "1",
+      "--rules",
+      "examples/sol-above-75.rules.json",
+      "--uri",
+      "https://example.org/r.json",
+      "--bond",
+      "0.1",
+      "--resolver",
+      market,
+      "--arbiter",
+      "11111111111111111111111111111113",
+      "--keypair",
+      key,
+      "--rpc",
+      "http://127.0.0.1:1",
+    ];
+    const noZone = run(
+      ...common,
+      "--close",
+      "2026-12-31T16:55:00",
+      "--resolve-by",
+      "2027-01-01T17:00:00Z",
+      "--window",
+      "60"
+    );
     expect(noZone.status).to.equal(1);
     expect(noZone.stderr).to.contain("--close must be ISO-8601 with a zone");
-    const badWindow = run(...common, "--close", "2026-12-31T16:55:00Z", "--resolve-by", "2027-01-01T17:00:00Z", "--window", "soon");
+    const badWindow = run(
+      ...common,
+      "--close",
+      "2026-12-31T16:55:00Z",
+      "--resolve-by",
+      "2027-01-01T17:00:00Z",
+      "--window",
+      "soon"
+    );
     expect(badWindow.status).to.equal(1);
     expect(badWindow.stderr).to.contain("--window must be a whole number");
   });

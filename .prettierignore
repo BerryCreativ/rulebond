@@ -5,3 +5,6 @@ node_modules
 dist
 build
 test-ledger
+docs/app.js
+sdk/idl
+docs/demo

@@ -19,7 +19,13 @@ export function bs58encode(bytes: Uint8Array): string {
       carry = (carry / 58) | 0;
     }
   }
-  return "1".repeat(zeros) + digits.reverse().map((d) => B58[d]).join("");
+  return (
+    "1".repeat(zeros) +
+    digits
+      .reverse()
+      .map((d) => B58[d])
+      .join("")
+  );
 }
 export function bs58decode(s: string): Uint8Array {
   const bytes: number[] = [];
@@ -58,28 +64,80 @@ class Reader {
     this.o += n;
     return r;
   }
-  u8() { return this.bytes(1)[0]; }
-  u16() { const v = this.dv().getUint16(this.o, true); this.o += 2; return v; }
-  u32() { const v = this.dv().getUint32(this.o, true); this.o += 4; return v; }
-  u64() { const v = this.dv().getBigUint64(this.o, true); this.o += 8; return v; }
-  i64() { const v = this.dv().getBigInt64(this.o, true); this.o += 8; return Number(v); }
-  pk() { return bs58encode(this.bytes(32)); }
-  hex32() { return toHex(this.bytes(32)); }
-  str() { const n = this.u32(); return new TextDecoder().decode(this.bytes(n)); }
+  u8() {
+    return this.bytes(1)[0];
+  }
+  u16() {
+    const v = this.dv().getUint16(this.o, true);
+    this.o += 2;
+    return v;
+  }
+  u32() {
+    const v = this.dv().getUint32(this.o, true);
+    this.o += 4;
+    return v;
+  }
+  u64() {
+    const v = this.dv().getBigUint64(this.o, true);
+    this.o += 8;
+    return v;
+  }
+  i64() {
+    const v = this.dv().getBigInt64(this.o, true);
+    this.o += 8;
+    return Number(v);
+  }
+  pk() {
+    return bs58encode(this.bytes(32));
+  }
+  hex32() {
+    return toHex(this.bytes(32));
+  }
+  str() {
+    const n = this.u32();
+    return new TextDecoder().decode(this.bytes(n));
+  }
 }
 
 export interface MarketView {
-  creator: string; marketId: bigint; resolver: string; arbiter: string;
-  rulesHash: string; rulesUri: string; outcomeCount: number;
-  closeTs: number; resolveByTs: number; challengeWindow: number; bondLamports: bigint;
-  version: number; state: StateName; createdTs: number; lastAmendedTs: number;
-  proposer: string; proposedOutcome: number; evidenceHash: string; evidenceUri: string; proposedTs: number;
-  challenger: string; challengeOutcome: number; challengeEvidenceHash: string; challengeEvidenceUri: string; challengedTs: number;
-  finalOutcome: number; finalizedTs: number; bump: number;
+  creator: string;
+  marketId: bigint;
+  resolver: string;
+  arbiter: string;
+  rulesHash: string;
+  rulesUri: string;
+  outcomeCount: number;
+  closeTs: number;
+  resolveByTs: number;
+  challengeWindow: number;
+  bondLamports: bigint;
+  version: number;
+  state: StateName;
+  createdTs: number;
+  lastAmendedTs: number;
+  proposer: string;
+  proposedOutcome: number;
+  evidenceHash: string;
+  evidenceUri: string;
+  proposedTs: number;
+  challenger: string;
+  challengeOutcome: number;
+  challengeEvidenceHash: string;
+  challengeEvidenceUri: string;
+  challengedTs: number;
+  finalOutcome: number;
+  finalizedTs: number;
+  bump: number;
 }
 export interface AmendmentView {
-  market: string; version: number; prevRulesHash: string; newRulesHash: string;
-  newRulesUri: string; reasonHash: string; ts: number; bump: number;
+  market: string;
+  version: number;
+  prevRulesHash: string;
+  newRulesHash: string;
+  newRulesUri: string;
+  reasonHash: string;
+  ts: number;
+  bump: number;
 }
 
 export async function discriminator(name: string): Promise<Uint8Array> {
@@ -95,13 +153,34 @@ export async function decodeMarket(data: Uint8Array): Promise<MarketView> {
   const r = new Reader(data);
   r.bytes(8);
   return {
-    creator: r.pk(), marketId: r.u64(), resolver: r.pk(), arbiter: r.pk(),
-    rulesHash: r.hex32(), rulesUri: r.str(), outcomeCount: r.u8(),
-    closeTs: r.i64(), resolveByTs: r.i64(), challengeWindow: r.i64(), bondLamports: r.u64(),
-    version: r.u16(), state: STATES[r.u8()], createdTs: r.i64(), lastAmendedTs: r.i64(),
-    proposer: r.pk(), proposedOutcome: r.u8(), evidenceHash: r.hex32(), evidenceUri: r.str(), proposedTs: r.i64(),
-    challenger: r.pk(), challengeOutcome: r.u8(), challengeEvidenceHash: r.hex32(), challengeEvidenceUri: r.str(), challengedTs: r.i64(),
-    finalOutcome: r.u8(), finalizedTs: r.i64(), bump: r.u8(),
+    creator: r.pk(),
+    marketId: r.u64(),
+    resolver: r.pk(),
+    arbiter: r.pk(),
+    rulesHash: r.hex32(),
+    rulesUri: r.str(),
+    outcomeCount: r.u8(),
+    closeTs: r.i64(),
+    resolveByTs: r.i64(),
+    challengeWindow: r.i64(),
+    bondLamports: r.u64(),
+    version: r.u16(),
+    state: STATES[r.u8()],
+    createdTs: r.i64(),
+    lastAmendedTs: r.i64(),
+    proposer: r.pk(),
+    proposedOutcome: r.u8(),
+    evidenceHash: r.hex32(),
+    evidenceUri: r.str(),
+    proposedTs: r.i64(),
+    challenger: r.pk(),
+    challengeOutcome: r.u8(),
+    challengeEvidenceHash: r.hex32(),
+    challengeEvidenceUri: r.str(),
+    challengedTs: r.i64(),
+    finalOutcome: r.u8(),
+    finalizedTs: r.i64(),
+    bump: r.u8(),
   };
 }
 
@@ -110,8 +189,14 @@ export async function decodeAmendment(data: Uint8Array): Promise<AmendmentView> 
   const r = new Reader(data);
   r.bytes(8);
   return {
-    market: r.pk(), version: r.u16(), prevRulesHash: r.hex32(), newRulesHash: r.hex32(),
-    newRulesUri: r.str(), reasonHash: r.hex32(), ts: r.i64(), bump: r.u8(),
+    market: r.pk(),
+    version: r.u16(),
+    prevRulesHash: r.hex32(),
+    newRulesHash: r.hex32(),
+    newRulesUri: r.str(),
+    reasonHash: r.hex32(),
+    ts: r.i64(),
+    bump: r.u8(),
   };
 }
 
@@ -141,10 +226,7 @@ export async function fetchAmendments(url: string, programId: string, market: st
     {
       encoding: "base64",
       commitment: "confirmed",
-      filters: [
-        { memcmp: { offset: 0, bytes: bs58encode(disc) } },
-        { memcmp: { offset: 8, bytes: market } },
-      ],
+      filters: [{ memcmp: { offset: 0, bytes: bs58encode(disc) } }, { memcmp: { offset: 8, bytes: market } }],
     },
   ]);
   const list = await Promise.all(res.map((a: any) => decodeAmendment(b64(a.account.data[0]))));
@@ -163,9 +245,12 @@ export function checkHistory(m: MarketView, amendments: AmendmentView[], v1Hash?
     if (amendments[i].prevRulesHash !== amendments[i - 1].newRulesHash)
       problems.push(`v${amendments[i].version} does not follow v${amendments[i - 1].version}`);
   const last = amendments[amendments.length - 1];
-  if (last && last.newRulesHash !== m.rulesHash) problems.push("latest amendment does not match the market's current hash");
-  if (amendments.length + 1 !== m.version) problems.push(`market is v${m.version} but ${amendments.length + 1} versions were found`);
-  if (v1Hash && amendments[0] && amendments[0].prevRulesHash !== v1Hash) problems.push("v1 hash does not match the first amendment");
+  if (last && last.newRulesHash !== m.rulesHash)
+    problems.push("latest amendment does not match the market's current hash");
+  if (amendments.length + 1 !== m.version)
+    problems.push(`market is v${m.version} but ${amendments.length + 1} versions were found`);
+  if (v1Hash && amendments[0] && amendments[0].prevRulesHash !== v1Hash)
+    problems.push("v1 hash does not match the first amendment");
   const amendedAfterClose = amendments.filter((a) => a.ts >= m.closeTs);
   if (amendedAfterClose.length) problems.push("an amendment is dated after close");
   return { ok: problems.length === 0, problems, originalHash: amendments[0]?.prevRulesHash ?? m.rulesHash };
@@ -173,12 +258,23 @@ export function checkHistory(m: MarketView, amendments: AmendmentView[], v1Hash?
 
 /** The on-chain terms that traders rely on. A MarketView has all of them. */
 export interface OnChainTerms {
-  creator?: string; resolver: string; arbiter: string; outcomeCount: number;
-  closeTs: number; resolveByTs: number; challengeWindow: number; bondLamports: bigint;
+  creator?: string;
+  resolver: string;
+  arbiter: string;
+  outcomeCount: number;
+  closeTs: number;
+  resolveByTs: number;
+  challengeWindow: number;
+  bondLamports: bigint;
 }
 const isKey = (s: unknown): s is string => {
   if (typeof s !== "string" || s.length < 32 || s.length > 44) return false;
-  try { const b = bs58decode(s); return b.length === 32 && bs58encode(b) === s; } catch { return false; }
+  try {
+    const b = bs58decode(s);
+    return b.length === 32 && bs58encode(b) === s;
+  } catch {
+    return false;
+  }
 };
 const isoSecs = (s: unknown) => (typeof s === "string" ? Math.floor(Date.parse(s) / 1000) : NaN);
 
@@ -190,22 +286,36 @@ const isoSecs = (s: unknown) => (typeof s === "string" ? Math.floor(Date.parse(s
  * `warn` = the window or bond differs from what the file states.
  */
 export function checkParams(t: OnChainTerms, rules: any): { fail: string[]; warn: string[] } {
-  const fail: string[] = [], warn: string[] = [];
+  const fail: string[] = [],
+    warn: string[] = [];
   if (!rules || typeof rules !== "object") return { fail, warn };
   const when = (label: string, v: unknown, chain: number) => {
     const ts = isoSecs(v);
     if (Number.isNaN(ts)) return;
-    if (ts !== chain) fail.push(`${label} in the rules is ${v} but on-chain it is ${new Date(chain * 1000).toISOString().replace(".000", "")}`);
+    if (ts !== chain)
+      fail.push(
+        `${label} in the rules is ${v} but on-chain it is ${new Date(chain * 1000).toISOString().replace(".000", "")}`
+      );
   };
   when("close_time", rules.close_time, t.closeTs);
   when("resolve_by", rules.resolve_by, t.resolveByTs);
-  for (const [label, v, chain] of [["resolver", rules.resolver, t.resolver], ["arbiter", rules.arbiter, t.arbiter], ["creator", rules.creator, t.creator]] as const) {
-    if (chain !== undefined && isKey(v) && v !== chain) fail.push(`${label} in the rules is ${v} but on-chain it is ${chain}`);
+  for (const [label, v, chain] of [
+    ["resolver", rules.resolver, t.resolver],
+    ["arbiter", rules.arbiter, t.arbiter],
+    ["creator", rules.creator, t.creator],
+  ] as const) {
+    if (chain !== undefined && isKey(v) && v !== chain)
+      fail.push(`${label} in the rules is ${v} but on-chain it is ${chain}`);
   }
   if (Array.isArray(rules.outcomes) && rules.outcomes.length !== t.outcomeCount)
     fail.push(`the rules list ${rules.outcomes.length} outcomes but the market has ${t.outcomeCount}`);
-  if (typeof rules.challenge_window_hours === "number" && Math.round(rules.challenge_window_hours * 3600) !== t.challengeWindow)
-    warn.push(`challenge window in the rules is ${rules.challenge_window_hours}h but on-chain it is ${t.challengeWindow}s`);
+  if (
+    typeof rules.challenge_window_hours === "number" &&
+    Math.round(rules.challenge_window_hours * 3600) !== t.challengeWindow
+  )
+    warn.push(
+      `challenge window in the rules is ${rules.challenge_window_hours}h but on-chain it is ${t.challengeWindow}s`
+    );
   if (typeof rules.bond_sol === "number" && BigInt(Math.round(rules.bond_sol * 1e9)) !== t.bondLamports)
     warn.push(`bond in the rules is ${rules.bond_sol} SOL but on-chain it is ${Number(t.bondLamports) / 1e9} SOL`);
   return { fail, warn };

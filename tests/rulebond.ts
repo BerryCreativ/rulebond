@@ -71,9 +71,16 @@ describe("rulebond", () => {
 
   async function create(id: number, close: number, resolveBy: number) {
     const { market } = await client.createMarket(creator, {
-      marketId: id, rules: rulesV1, rulesUri: "https://example.org/rules/v1.json", outcomeCount: 2,
-      closeTs: close, resolveByTs: resolveBy, challengeWindow: WINDOW, bondLamports: BOND,
-      resolver: resolver.publicKey, arbiter: arbiter.publicKey,
+      marketId: id,
+      rules: rulesV1,
+      rulesUri: "https://example.org/rules/v1.json",
+      outcomeCount: 2,
+      closeTs: close,
+      resolveByTs: resolveBy,
+      challengeWindow: WINDOW,
+      bondLamports: BOND,
+      resolver: resolver.publicKey,
+      arbiter: arbiter.publicKey,
     });
     return market;
   }
@@ -93,10 +100,20 @@ describe("rulebond", () => {
 
   it("rejects bad market parameters", async () => {
     const base = {
-      rules: rulesV1, rulesUri: "u", outcomeCount: 2, closeTs: t0 + 100, resolveByTs: t0 + 200,
-      challengeWindow: 60, bondLamports: BOND, resolver: resolver.publicKey, arbiter: arbiter.publicKey,
+      rules: rulesV1,
+      rulesUri: "u",
+      outcomeCount: 2,
+      closeTs: t0 + 100,
+      resolveByTs: t0 + 200,
+      challengeWindow: 60,
+      bondLamports: BOND,
+      resolver: resolver.publicKey,
+      arbiter: arbiter.publicKey,
     };
-    await expectErr(client.createMarket(creator, { ...base, marketId: 90, arbiter: resolver.publicKey }), "ArbiterIsResolver");
+    await expectErr(
+      client.createMarket(creator, { ...base, marketId: 90, arbiter: resolver.publicKey }),
+      "ArbiterIsResolver"
+    );
     await expectErr(client.createMarket(creator, { ...base, marketId: 91, closeTs: t0 - 10 }), "CloseInPast");
     await expectErr(client.createMarket(creator, { ...base, marketId: 92, resolveByTs: t0 + 50 }), "BadResolveBy");
     await expectErr(client.createMarket(creator, { ...base, marketId: 93, outcomeCount: 1 }), "BadOutcomeCount");
@@ -125,13 +142,21 @@ describe("rulebond", () => {
   it("keeps every rule change as an append-only amendment chain", async () => {
     await expectErr(client.amendRules(outsider, mk.amend, rulesV2, "u2", "x"), "NotCreator");
     await expectErr(client.amendRules(creator, mk.amend, rulesV1, "u2", "x"), "SameHash");
-    const a2 = await client.amendRules(creator, mk.amend, rulesV2, "https://example.org/rules/v2.json", "add precision");
+    const a2 = await client.amendRules(
+      creator,
+      mk.amend,
+      rulesV2,
+      "https://example.org/rules/v2.json",
+      "add precision"
+    );
     const a3 = await client.amendRules(creator, mk.amend, rulesV3, "https://example.org/rules/v3.json", "add tie rule");
     const m = await client.fetch(mk.amend);
     expect(m.version).to.equal(3);
     expect(Buffer.from(m.rulesHash).toString("hex")).to.equal(toHex(await rulesHash(rulesV3)));
     const am = await Promise.all(
-      [a2.amendment, a3.amendment].map(async (k) => decodeAmendment(new Uint8Array((await conn.getAccountInfo(k, "confirmed"))!.data)))
+      [a2.amendment, a3.amendment].map(async (k) =>
+        decodeAmendment(new Uint8Array((await conn.getAccountInfo(k, "confirmed"))!.data))
+      )
     );
     expect(am[0].prevRulesHash).to.equal(toHex(await rulesHash(rulesV1)));
     expect(am[1].prevRulesHash).to.equal(toHex(await rulesHash(rulesV2)));
@@ -188,20 +213,23 @@ describe("rulebond", () => {
 
   it("only the arbiter settles disputes; the side that was right takes both bonds", async () => {
     await expectErr(client.arbitrate(outsider, mk.challengerWins, 1), "NotArbiter");
-    let r = await bal(resolver.publicKey), c = await bal(challenger.publicKey);
+    let r = await bal(resolver.publicKey),
+      c = await bal(challenger.publicKey);
     await client.arbitrate(arbiter, mk.challengerWins, 1);
     expect((await bal(challenger.publicKey)) - c).to.equal(2 * BOND);
     expect((await bal(resolver.publicKey)) - r).to.equal(0);
     expect((await client.fetch(mk.challengerWins)).finalOutcome).to.equal(1);
 
-    r = await bal(resolver.publicKey); c = await bal(challenger.publicKey);
+    r = await bal(resolver.publicKey);
+    c = await bal(challenger.publicKey);
     await client.arbitrate(arbiter, mk.proposerWins, 0);
     expect((await bal(resolver.publicKey)) - r).to.equal(2 * BOND);
     expect((await bal(challenger.publicKey)) - c).to.equal(0);
   });
 
   it("a void ruling refunds both bonds", async () => {
-    const r = await bal(resolver.publicKey), c = await bal(challenger.publicKey);
+    const r = await bal(resolver.publicKey),
+      c = await bal(challenger.publicKey);
     await client.arbitrate(arbiter, mk.void, OUTCOME_VOID);
     expect((await bal(resolver.publicKey)) - r).to.equal(BOND);
     expect((await bal(challenger.publicKey)) - c).to.equal(BOND);

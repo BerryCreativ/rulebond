@@ -23,7 +23,10 @@ describe("recompute keeps JSON numbers exact (RB-6)", () => {
   });
 
   it("the record check still matches an integer written as 1.0", async () => {
-    const e = await evaluate(spec({ expect: { path: "t", equals: "1798736399999" } }) as any, serve('{"p":76,"t":1798736399999}'));
+    const e = await evaluate(
+      spec({ expect: { path: "t", equals: "1798736399999" } }) as any,
+      serve('{"p":76,"t":1798736399999}')
+    );
     expect(e.holds).to.equal(true);
     await evaluate(spec({ expect: { path: "t", equals: "5" } }) as any, serve('{"p":76,"t":5.0}'));
   });

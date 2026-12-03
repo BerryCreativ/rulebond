@@ -33,7 +33,10 @@ function sameValue(a: string, b: string): boolean {
 
 /** Read a value by a dotted path such as "0.4" or "data.price". */
 export function getPath(obj: unknown, path: string): unknown {
-  return path.split(".").filter(Boolean).reduce<any>((o, k) => (o == null ? undefined : o[k]), obj);
+  return path
+    .split(".")
+    .filter(Boolean)
+    .reduce<any>((o, k) => (o == null ? undefined : o[k]), obj);
 }
 
 function toScaled(s: string, scale: number): bigint {
@@ -46,24 +49,36 @@ function toScaled(s: string, scale: number): bigint {
 /** Exact decimal compare: -1, 0, 1. No floating point. */
 export function compareDecimal(a: string, b: string): number {
   const scale = Math.max((a.split(".")[1] ?? "").length, (b.split(".")[1] ?? "").length);
-  const x = toScaled(a, scale), y = toScaled(b, scale);
+  const x = toScaled(a, scale),
+    y = toScaled(b, scale);
   return x < y ? -1 : x > y ? 1 : 0;
 }
 export function applyOperator(value: string, op: string, threshold: string): boolean {
   const c = compareDecimal(value, threshold);
   switch (op) {
-    case ">": return c > 0;
-    case ">=": return c >= 0;
-    case "<": return c < 0;
-    case "<=": return c <= 0;
-    case "==": return c === 0;
-    case "!=": return c !== 0;
-    default: throw new Error(`Unknown operator ${op}`);
+    case ">":
+      return c > 0;
+    case ">=":
+      return c >= 0;
+    case "<":
+      return c < 0;
+    case "<=":
+      return c <= 0;
+    case "==":
+      return c === 0;
+    case "!=":
+      return c !== 0;
+    default:
+      throw new Error(`Unknown operator ${op}`);
   }
 }
 
 export interface EvalSpec extends RulesSpec {
-  primary_source?: RulesSpec["primary_source"] & { path?: string; expect?: { path: string; equals: string }; not_before?: string };
+  primary_source?: RulesSpec["primary_source"] & {
+    path?: string;
+    expect?: { path: string; equals: string };
+    not_before?: string;
+  };
 }
 
 /** Binary markets: condition true -> outcomes[0], false -> outcomes[1]. */
@@ -75,7 +90,8 @@ export async function evaluate(
   const src = spec.primary_source;
   const c = spec.condition;
   if (!src?.url || !src.path) throw new Error("rules need primary_source.url and primary_source.path to recompute");
-  if (!c?.operator || c.threshold === undefined) throw new Error("rules need condition.operator and condition.threshold");
+  if (!c?.operator || c.threshold === undefined)
+    throw new Error("rules need condition.operator and condition.threshold");
   if (!spec.outcomes || spec.outcomes.length !== 2) throw new Error("recompute supports binary markets");
   // Guard: never read the source before the observed value is final.
   if (src.not_before) {
@@ -91,7 +107,9 @@ export async function evaluate(
   if (src.expect) {
     const got = getPath(doc, src.expect.path);
     if (!sameValue(String(got), String(src.expect.equals)))
-      throw new Error(`source returned a different record: ${src.expect.path} is ${String(got)}, rules expect ${src.expect.equals}`);
+      throw new Error(
+        `source returned a different record: ${src.expect.path} is ${String(got)}, rules expect ${src.expect.equals}`
+      );
   }
   const v = getPath(doc, src.path);
   if (v === undefined || v === null) throw new Error(`path ${src.path} not found in source response`);
@@ -99,5 +117,15 @@ export async function evaluate(
   const threshold = String(c.threshold);
   const holds = applyOperator(value, c.operator, threshold);
   const outcomeIndex = holds ? 0 : 1;
-  return { sourceUrl: src.url, evidenceHash, raw, value, operator: c.operator, threshold, holds, outcomeIndex, outcome: spec.outcomes[outcomeIndex] };
+  return {
+    sourceUrl: src.url,
+    evidenceHash,
+    raw,
+    value,
+    operator: c.operator,
+    threshold,
+    holds,
+    outcomeIndex,
+    outcome: spec.outcomes[outcomeIndex],
+  };
 }

@@ -37,7 +37,9 @@ export const evidenceHash = async (evidence: string | Uint8Array) =>
 
 export class RulebondClient {
   constructor(public program: Program<Rulebond>) {}
-  get programId() { return this.program.programId; }
+  get programId() {
+    return this.program.programId;
+  }
 
   async createMarket(creator: Keypair, p: MarketParams) {
     const market = marketPda(this.programId, creator.publicKey, p.marketId);

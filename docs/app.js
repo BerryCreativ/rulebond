@@ -196,10 +196,7 @@
       {
         encoding: "base64",
         commitment: "confirmed",
-        filters: [
-          { memcmp: { offset: 0, bytes: bs58encode(disc) } },
-          { memcmp: { offset: 8, bytes: market } }
-        ]
+        filters: [{ memcmp: { offset: 0, bytes: bs58encode(disc) } }, { memcmp: { offset: 8, bytes: market } }]
       }
     ]);
     const list = await Promise.all(res.map((a) => decodeAmendment(b64(a.account.data[0]))));
@@ -216,9 +213,12 @@
       if (amendments[i].prevRulesHash !== amendments[i - 1].newRulesHash)
         problems.push(`v${amendments[i].version} does not follow v${amendments[i - 1].version}`);
     const last = amendments[amendments.length - 1];
-    if (last && last.newRulesHash !== m.rulesHash) problems.push("latest amendment does not match the market's current hash");
-    if (amendments.length + 1 !== m.version) problems.push(`market is v${m.version} but ${amendments.length + 1} versions were found`);
-    if (v1Hash && amendments[0] && amendments[0].prevRulesHash !== v1Hash) problems.push("v1 hash does not match the first amendment");
+    if (last && last.newRulesHash !== m.rulesHash)
+      problems.push("latest amendment does not match the market's current hash");
+    if (amendments.length + 1 !== m.version)
+      problems.push(`market is v${m.version} but ${amendments.length + 1} versions were found`);
+    if (v1Hash && amendments[0] && amendments[0].prevRulesHash !== v1Hash)
+      problems.push("v1 hash does not match the first amendment");
     const amendedAfterClose = amendments.filter((a) => a.ts >= m.closeTs);
     if (amendedAfterClose.length) problems.push("an amendment is dated after close");
     return { ok: problems.length === 0, problems, originalHash: amendments[0]?.prevRulesHash ?? m.rulesHash };
@@ -239,17 +239,27 @@
     const when = (label, v, chain) => {
       const ts = isoSecs(v);
       if (Number.isNaN(ts)) return;
-      if (ts !== chain) fail.push(`${label} in the rules is ${v} but on-chain it is ${new Date(chain * 1e3).toISOString().replace(".000", "")}`);
+      if (ts !== chain)
+        fail.push(
+          `${label} in the rules is ${v} but on-chain it is ${new Date(chain * 1e3).toISOString().replace(".000", "")}`
+        );
     };
     when("close_time", rules.close_time, t.closeTs);
     when("resolve_by", rules.resolve_by, t.resolveByTs);
-    for (const [label, v, chain] of [["resolver", rules.resolver, t.resolver], ["arbiter", rules.arbiter, t.arbiter], ["creator", rules.creator, t.creator]]) {
-      if (chain !== void 0 && isKey(v) && v !== chain) fail.push(`${label} in the rules is ${v} but on-chain it is ${chain}`);
+    for (const [label, v, chain] of [
+      ["resolver", rules.resolver, t.resolver],
+      ["arbiter", rules.arbiter, t.arbiter],
+      ["creator", rules.creator, t.creator]
+    ]) {
+      if (chain !== void 0 && isKey(v) && v !== chain)
+        fail.push(`${label} in the rules is ${v} but on-chain it is ${chain}`);
     }
     if (Array.isArray(rules.outcomes) && rules.outcomes.length !== t.outcomeCount)
       fail.push(`the rules list ${rules.outcomes.length} outcomes but the market has ${t.outcomeCount}`);
     if (typeof rules.challenge_window_hours === "number" && Math.round(rules.challenge_window_hours * 3600) !== t.challengeWindow)
-      warn.push(`challenge window in the rules is ${rules.challenge_window_hours}h but on-chain it is ${t.challengeWindow}s`);
+      warn.push(
+        `challenge window in the rules is ${rules.challenge_window_hours}h but on-chain it is ${t.challengeWindow}s`
+      );
     if (typeof rules.bond_sol === "number" && BigInt(Math.round(rules.bond_sol * 1e9)) !== t.bondLamports)
       warn.push(`bond in the rules is ${rules.bond_sol} SOL but on-chain it is ${Number(t.bondLamports) / 1e9} SOL`);
     return { fail, warn };
@@ -293,61 +303,162 @@
   }
   function finish(findings) {
     const score = Math.max(0, 100 - findings.reduce((s, x) => s + PENALTY[x.severity], 0));
-    return { grade: grade(score, findings.some((x) => x.severity === "error")), score, findings };
+    return {
+      grade: grade(
+        score,
+        findings.some((x) => x.severity === "error")
+      ),
+      score,
+      findings
+    };
   }
   function lintRules(input) {
     const out = [];
     const spec = input && typeof input === "object" && !Array.isArray(input) ? input : {};
     if (typeof spec.question !== "string" || spec.question.trim().length < 10)
       out.push(f("R001", "error", "No clear question.", "State the question in one full sentence."));
-    const outcomes = (Array.isArray(spec.outcomes) ? spec.outcomes : []).filter((o) => typeof o === "string");
+    const outcomes = (Array.isArray(spec.outcomes) ? spec.outcomes : []).filter(
+      (o) => typeof o === "string"
+    );
     if (Array.isArray(spec.outcomes) && outcomes.length !== spec.outcomes.length)
       out.push(f("R002", "error", "Outcomes must be a list of text names.", 'Use names like ["YES","NO"].'));
     else if (outcomes.length < 2)
       out.push(f("R002", "error", "Fewer than two outcomes.", 'List every outcome, e.g. ["YES","NO"].'));
     if (new Set(outcomes.map((o) => o.trim().toUpperCase())).size !== outcomes.length)
       out.push(f("R003", "error", "Duplicate outcome names.", "Give each outcome a unique name."));
-    for (const [k, v] of [["close_time", spec.close_time], ["resolve_by", spec.resolve_by]]) {
-      if (!v) out.push(f("R010", "error", `${k} is missing.`, `Add ${k} as ISO-8601 with a zone, e.g. 2026-12-31T17:00:00Z.`));
+    for (const [k, v] of [
+      ["close_time", spec.close_time],
+      ["resolve_by", spec.resolve_by]
+    ]) {
+      if (!v)
+        out.push(f("R010", "error", `${k} is missing.`, `Add ${k} as ISO-8601 with a zone, e.g. 2026-12-31T17:00:00Z.`));
       else if (!ISO_WITH_ZONE.test(v))
-        out.push(f("R011", "error", `${k} "${v}" has no explicit time zone.`, "Use ISO-8601 with Z or an offset like -05:00."));
+        out.push(
+          f("R011", "error", `${k} "${v}" has no explicit time zone.`, "Use ISO-8601 with Z or an offset like -05:00.")
+        );
     }
     if (spec.close_time && spec.resolve_by && ISO_WITH_ZONE.test(spec.close_time) && ISO_WITH_ZONE.test(spec.resolve_by)) {
       if (Date.parse(spec.resolve_by) <= Date.parse(spec.close_time))
-        out.push(f("R012", "error", "resolve_by is not after close_time.", "Give the resolver time after close to post an answer."));
+        out.push(
+          f(
+            "R012",
+            "error",
+            "resolve_by is not after close_time.",
+            "Give the resolver time after close to post an answer."
+          )
+        );
     }
     const ps = spec.primary_source;
     if (!ps || !ps.url)
       out.push(f("R020", "error", "No primary source URL.", "Name the exact page or API the answer comes from."));
     else {
-      if (!/^https:\/\//.test(ps.url)) out.push(f("R021", "warn", "Primary source is not an https URL.", "Use the https address."));
-      if (!ps.field && !ps.path) out.push(f("R022", "warn", "Primary source does not say which field or number is read.", "Name the field, e.g. 'close' of the 1m candle."));
-      if (ps.path && !ps.expect) out.push(f("R025", "info", "Machine-readable source has no record check.", "Add primary_source.expect (e.g. the candle close time) so the answer cannot be computed from the wrong record."));
-      if (ps.path && !ps.not_before) out.push(f("R026", "info", "Machine-readable source has no not_before time.", "Add primary_source.not_before so nobody reads the value before it is final."));
-      if (ps.not_before && !ISO_WITH_ZONE.test(ps.not_before)) out.push(f("R027", "error", `not_before "${ps.not_before}" has no explicit time zone.`, "Use ISO-8601 with Z or an offset."));
+      if (!/^https:\/\//.test(ps.url))
+        out.push(f("R021", "warn", "Primary source is not an https URL.", "Use the https address."));
+      if (!ps.field && !ps.path)
+        out.push(
+          f(
+            "R022",
+            "warn",
+            "Primary source does not say which field or number is read.",
+            "Name the field, e.g. 'close' of the 1m candle."
+          )
+        );
+      if (ps.path && !ps.expect)
+        out.push(
+          f(
+            "R025",
+            "info",
+            "Machine-readable source has no record check.",
+            "Add primary_source.expect (e.g. the candle close time) so the answer cannot be computed from the wrong record."
+          )
+        );
+      if (ps.path && !ps.not_before)
+        out.push(
+          f(
+            "R026",
+            "info",
+            "Machine-readable source has no not_before time.",
+            "Add primary_source.not_before so nobody reads the value before it is final."
+          )
+        );
+      if (ps.not_before && !ISO_WITH_ZONE.test(ps.not_before))
+        out.push(
+          f(
+            "R027",
+            "error",
+            `not_before "${ps.not_before}" has no explicit time zone.`,
+            "Use ISO-8601 with Z or an offset."
+          )
+        );
     }
     if (!spec.fallback_source || !spec.fallback_source.url)
       out.push(f("R023", "warn", "No fallback source.", "Name a second source used only if the first is down."));
     if (!spec.edge_cases?.source_unavailable)
-      out.push(f("R024", "warn", "No rule for when the source is unavailable.", "Say what happens if no source publishes by resolve_by."));
+      out.push(
+        f(
+          "R024",
+          "warn",
+          "No rule for when the source is unavailable.",
+          "Say what happens if no source publishes by resolve_by."
+        )
+      );
     const c = spec.condition;
     if (c) {
       if (!c.operator || !OPERATORS.includes(c.operator))
-        out.push(f("R030", "error", `Comparison operator "${c.operator ?? ""}" is missing or unclear.`, "Use one of > >= < <= == !=."));
+        out.push(
+          f(
+            "R030",
+            "error",
+            `Comparison operator "${c.operator ?? ""}" is missing or unclear.`,
+            "Use one of > >= < <= == !=."
+          )
+        );
       if (c.threshold === void 0 || c.threshold === "")
         out.push(f("R031", "error", "No threshold value.", "Give the exact number that decides the market."));
       if (c.precision === void 0 || c.precision === "")
-        out.push(f("R032", "warn", "No precision or rounding rule.", "Say how many decimals count and whether values are rounded or truncated."));
+        out.push(
+          f(
+            "R032",
+            "warn",
+            "No precision or rounding rule.",
+            "Say how many decimals count and whether values are rounded or truncated."
+          )
+        );
       if (!c.observation)
-        out.push(f("R033", "warn", "No observation time or window.", "Say exactly which print counts, e.g. the 1m candle closing at 17:00:00Z."));
+        out.push(
+          f(
+            "R033",
+            "warn",
+            "No observation time or window.",
+            "Say exactly which print counts, e.g. the 1m candle closing at 17:00:00Z."
+          )
+        );
       if ((c.operator === ">" || c.operator === "<") && !spec.edge_cases?.tie)
-        out.push(f("R034", "warn", "Strict comparison but no tie rule.", "Say which outcome wins if the value equals the threshold."));
+        out.push(
+          f(
+            "R034",
+            "warn",
+            "Strict comparison but no tie rule.",
+            "Say which outcome wins if the value equals the threshold."
+          )
+        );
     } else {
-      out.push(f("R035", "info", "No machine-readable condition.", "Add a condition block so anyone can recompute the answer."));
+      out.push(
+        f("R035", "info", "No machine-readable condition.", "Add a condition block so anyone can recompute the answer.")
+      );
     }
     if (!spec.edge_cases?.event_cancelled && !spec.edge_cases?.postponed)
-      out.push(f("R036", "warn", "No rule for cancellation or postponement.", "Say what happens if the event is cancelled or delayed."));
-    const words = findSubjective(`${typeof spec.question === "string" ? spec.question : ""} ${typeof spec.text === "string" ? spec.text : ""}`);
+      out.push(
+        f(
+          "R036",
+          "warn",
+          "No rule for cancellation or postponement.",
+          "Say what happens if the event is cancelled or delayed."
+        )
+      );
+    const words = findSubjective(
+      `${typeof spec.question === "string" ? spec.question : ""} ${typeof spec.text === "string" ? spec.text : ""}`
+    );
     for (const w2 of words)
       out.push(f("R040", "warn", `Subjective wording: "${w2}".`, "Replace it with a measurable test."));
     if (!spec.resolver) out.push(f("R050", "error", "No resolver named.", "Name who posts the answer."));
@@ -357,9 +468,13 @@
     if (spec.creator && spec.resolver && spec.creator === spec.resolver)
       out.push(f("R053", "info", "Creator is also the resolver.", "Fine for small markets; disclose it to traders."));
     const w = spec.challenge_window_hours;
-    if (w === void 0) out.push(f("R054", "warn", "No challenge window stated.", "State the challenge window in hours."));
+    if (w === void 0)
+      out.push(f("R054", "warn", "No challenge window stated.", "State the challenge window in hours."));
     else if (w < 1) out.push(f("R055", "error", "Challenge window under 1 hour.", "Give challengers at least 24 hours."));
-    else if (w < 24) out.push(f("R056", "warn", `Challenge window is ${w}h (under 24h).`, "24h or more lets people in every time zone respond."));
+    else if (w < 24)
+      out.push(
+        f("R056", "warn", `Challenge window is ${w}h (under 24h).`, "24h or more lets people in every time zone respond.")
+      );
     if (spec.bond_sol === void 0 || spec.bond_sol <= 0)
       out.push(f("R057", "warn", "No bond size stated.", "State the bond so challengers know the cost."));
     return finish(out);
@@ -368,20 +483,52 @@
     const out = [];
     const t = text.toLowerCase();
     if (!/https?:\/\/\S+/.test(text))
-      out.push(f("T001", "error", "No link to the resolution source.", "Link the exact page or API that decides the answer."));
+      out.push(
+        f("T001", "error", "No link to the resolution source.", "Link the exact page or API that decides the answer.")
+      );
     if (!/\b(utc|gmt|et|est|edt|pt|pst|pdt|ct|cst|cdt|eastern|pacific|central)\b/.test(t) && !/[+-]\d{2}:\d{2}|\dz\b/.test(t))
       out.push(f("T002", "error", "No time zone for the deadline.", "Add a zone, e.g. 12:00 PM ET (17:00 UTC)."));
     const hasCompare = /(greater than|less than|above|below|higher than|lower than|at least|at most|exceed|or more|or less|>|<)/.test(t);
     if (hasCompare && !/(equal|exactly|tie|or more|or less|at least|at most|>=|<=)/.test(t))
-      out.push(f("T003", "warn", "Comparison with no rule for an exact tie.", "Say which side wins if the value equals the threshold."));
+      out.push(
+        f(
+          "T003",
+          "warn",
+          "Comparison with no rule for an exact tie.",
+          "Say which side wins if the value equals the threshold."
+        )
+      );
     if (hasCompare && !/(decimal|round|precision|cent|significant digits|as displayed)/.test(t))
-      out.push(f("T004", "warn", "No precision or rounding rule.", "Say how many decimals count and whether values are rounded."));
+      out.push(
+        f("T004", "warn", "No precision or rounding rule.", "Say how many decimals count and whether values are rounded.")
+      );
     if (!/(unavailable|not available|does not publish|fails to|no data|cannot be determined|if .* is not)/.test(t))
-      out.push(f("T005", "warn", "No fallback if the source is down.", "Say what happens if the source does not publish in time."));
+      out.push(
+        f(
+          "T005",
+          "warn",
+          "No fallback if the source is down.",
+          "Say what happens if the source does not publish in time."
+        )
+      );
     if (!/(cancel|postpone|delay|void|invalid|50-50|refund)/.test(t))
-      out.push(f("T006", "warn", "No rule for cancellation, postponement or an invalid market.", "Say what happens in each case."));
+      out.push(
+        f(
+          "T006",
+          "warn",
+          "No rule for cancellation, postponement or an invalid market.",
+          "Say what happens in each case."
+        )
+      );
     if (/(clarif|may update|reserve the right|at (its|our) discretion|may change)/.test(t))
-      out.push(f("T007", "warn", "Rules say they may be changed or clarified later.", "Lock the rules; record any change as a dated amendment."));
+      out.push(
+        f(
+          "T007",
+          "warn",
+          "Rules say they may be changed or clarified later.",
+          "Lock the rules; record any change as a dated amendment."
+        )
+      );
     for (const w of findSubjective(text))
       out.push(f("T008", "warn", `Subjective wording: "${w}".`, "Replace it with a measurable test."));
     return finish(out);
@@ -435,7 +582,8 @@
     const src = spec.primary_source;
     const c = spec.condition;
     if (!src?.url || !src.path) throw new Error("rules need primary_source.url and primary_source.path to recompute");
-    if (!c?.operator || c.threshold === void 0) throw new Error("rules need condition.operator and condition.threshold");
+    if (!c?.operator || c.threshold === void 0)
+      throw new Error("rules need condition.operator and condition.threshold");
     if (!spec.outcomes || spec.outcomes.length !== 2) throw new Error("recompute supports binary markets");
     if (src.not_before) {
       const t = Date.parse(src.not_before);
@@ -448,7 +596,9 @@
     if (src.expect) {
       const got = getPath(doc, src.expect.path);
       if (!sameValue(String(got), String(src.expect.equals)))
-        throw new Error(`source returned a different record: ${src.expect.path} is ${String(got)}, rules expect ${src.expect.equals}`);
+        throw new Error(
+          `source returned a different record: ${src.expect.path} is ${String(got)}, rules expect ${src.expect.equals}`
+        );
     }
     const v = getPath(doc, src.path);
     if (v === void 0 || v === null) throw new Error(`path ${src.path} not found in source response`);
@@ -456,7 +606,17 @@
     const threshold = String(c.threshold);
     const holds = applyOperator(value, c.operator, threshold);
     const outcomeIndex = holds ? 0 : 1;
-    return { sourceUrl: src.url, evidenceHash, raw, value, operator: c.operator, threshold, holds, outcomeIndex, outcome: spec.outcomes[outcomeIndex] };
+    return {
+      sourceUrl: src.url,
+      evidenceHash,
+      raw,
+      value,
+      operator: c.operator,
+      threshold,
+      holds,
+      outcomeIndex,
+      outcome: spec.outcomes[outcomeIndex]
+    };
   }
 
   // docs/app.ts
@@ -475,7 +635,11 @@
   }
   function gradeHtml(r) {
     const cls = r.grade <= "B" ? "ok" : r.grade === "C" ? "warn" : "bad";
-    const rows = r.findings.map((f2) => `<li class="${f2.severity}"><b>${esc(f2.code)}</b> ${esc(f2.message)}<div class="fix">Fix: ${esc(f2.fix)}</div></li>`).join("");
+    const rows = r.findings.map(
+      (f2) => `<li class="${f2.severity}"><b>${esc(f2.code)}</b> ${esc(f2.message)}<div class="fix">Fix: ${esc(
+        f2.fix
+      )}</div></li>`
+    ).join("");
     return `<div class="grade ${cls}">${r.grade}<small>${r.score}/100</small></div>${rows ? `<ul class="findings">${rows}</ul>` : `<p class="okline">No findings. Every settlement case is covered.</p>`}`;
   }
   function render(l) {
@@ -493,11 +657,31 @@
     const now = Date.now() / 1e3;
     const steps = [
       ["Rules committed", m.createdTs, `v1 hash ${short(amendments[0]?.prevRulesHash ?? m.rulesHash)}`],
-      ...amendments.map((a) => [`Amended to v${a.version}`, a.ts, `${short(a.prevRulesHash)} \u2192 ${short(a.newRulesHash)}`]),
-      ["Trading closed \xB7 rules frozen", m.closeTs <= now || m.state !== "Open" ? m.closeTs : 0, `closes ${iso(m.closeTs)}`],
-      ["Outcome proposed", m.proposedTs, m.proposedTs ? `${outcomeLabel(m.proposedOutcome, rules)} by ${short(m.proposer)} \xB7 bond ${Number(m.bondLamports) / 1e9} SOL` : `resolver ${short(m.resolver)} by ${iso(m.resolveByTs)}`],
-      ...m.challengedTs ? [["Challenged", m.challengedTs, `${outcomeLabel(m.challengeOutcome, rules)} by ${short(m.challenger)} \xB7 same bond`]] : [],
-      ["Final", m.finalizedTs, m.finalizedTs ? `${outcomeLabel(m.finalOutcome, rules)}${m.challengedTs ? " \xB7 ruled by arbiter" : " \xB7 unchallenged"}` : `window ${m.challengeWindow}s after proposal`]
+      ...amendments.map(
+        (a) => [`Amended to v${a.version}`, a.ts, `${short(a.prevRulesHash)} \u2192 ${short(a.newRulesHash)}`]
+      ),
+      [
+        "Trading closed \xB7 rules frozen",
+        m.closeTs <= now || m.state !== "Open" ? m.closeTs : 0,
+        `closes ${iso(m.closeTs)}`
+      ],
+      [
+        "Outcome proposed",
+        m.proposedTs,
+        m.proposedTs ? `${outcomeLabel(m.proposedOutcome, rules)} by ${short(m.proposer)} \xB7 bond ${Number(m.bondLamports) / 1e9} SOL` : `resolver ${short(m.resolver)} by ${iso(m.resolveByTs)}`
+      ],
+      ...m.challengedTs ? [
+        [
+          "Challenged",
+          m.challengedTs,
+          `${outcomeLabel(m.challengeOutcome, rules)} by ${short(m.challenger)} \xB7 same bond`
+        ]
+      ] : [],
+      [
+        "Final",
+        m.finalizedTs,
+        m.finalizedTs ? `${outcomeLabel(m.finalOutcome, rules)}${m.challengedTs ? " \xB7 ruled by arbiter" : " \xB7 unchallenged"}` : `window ${m.challengeWindow}s after proposal`
+      ]
     ];
     $("market").innerHTML = `
     <div class="head">
@@ -506,13 +690,19 @@
     </div>
     ${rules?.question ? `<h2>${esc(rules.question)}</h2>` : ""}
     <p class="src">${esc(l.source)}</p>
-    <ol class="timeline">${steps.map(([t, ts, s]) => `<li class="${ts ? "done" : ""}"><b>${esc(t)}</b><span>${ts ? iso(ts) : "pending"}</span><em>${esc(s)}</em></li>`).join("")}</ol>
+    <ol class="timeline">${steps.map(
+      ([t, ts, s]) => `<li class="${ts ? "done" : ""}"><b>${esc(t)}</b><span>${ts ? iso(ts) : "pending"}</span><em>${esc(
+        s
+      )}</em></li>`
+    ).join("")}</ol>
     <div class="grid">
       <div><div class="label">Resolver</div><code>${esc(m.resolver)}</code></div>
       <div><div class="label">Arbiter</div><code>${esc(m.arbiter)}</code></div>
       <div><div class="label">Bond</div>${Number(m.bondLamports) / 1e9} SOL</div>
       <div><div class="label">Challenge window</div>${m.challengeWindow}s</div>
-      <div class="wide"><div class="label">Current rules hash (v${m.version})</div><code>${esc(m.rulesHash)}</code></div>
+      <div class="wide"><div class="label">Current rules hash (v${m.version})</div><code>${esc(
+      m.rulesHash
+    )}</code></div>
       ${m.proposedTs ? `<div class="wide"><div class="label">Resolver evidence hash</div><code>${esc(m.evidenceHash)}</code></div>` : ""}
     </div>`;
   }
@@ -541,15 +731,25 @@
       renderMarket(current);
     } else current.rules = json;
     $("verifyOut").innerHTML = `<ul class="checks">
-    ${pass(h === m.rulesHash, h === m.rulesHash ? `This file is the current rules (v${m.version}).` : idx >= 0 ? `This file is rules v${idx + 1}, not the current v${m.version}.` : "This file matches no version on-chain.")}
-    ${pass(hist.ok, hist.ok ? `Amendment chain is unbroken: ${amendments.length} amendment(s), all before close.` : hist.problems.join("; "))}
+    ${pass(
+      h === m.rulesHash,
+      h === m.rulesHash ? `This file is the current rules (v${m.version}).` : idx >= 0 ? `This file is rules v${idx + 1}, not the current v${m.version}.` : "This file matches no version on-chain."
+    )}
+    ${pass(
+      hist.ok,
+      hist.ok ? `Amendment chain is unbroken: ${amendments.length} amendment(s), all before close.` : hist.problems.join("; ")
+    )}
     ${terms.fail.length || terms.warn.length ? "" : pass(true, "The rules file agrees with the on-chain close, resolve-by, parties, window and bond.")}
     ${terms.fail.map((x) => pass(false, x)).join("")}
     ${terms.warn.map((x) => `<li class="warn">WARN <span>${esc(x)}</span></li>`).join("")}
     </ul>
     <table class="hist"><tr><th>Version</th><th>Hash</th><th>When</th></tr>
-    <tr class="${idx === 0 ? "me" : ""}"><td>v1</td><td><code>${hist.originalHash}</code></td><td>${iso(m.createdTs)}</td></tr>
-    ${amendments.map((a, i) => `<tr class="${idx === i + 1 ? "me" : ""}"><td>v${a.version}</td><td><code>${a.newRulesHash}</code></td><td>${iso(a.ts)}</td></tr>`).join("")}</table>
+    <tr class="${idx === 0 ? "me" : ""}"><td>v1</td><td><code>${hist.originalHash}</code></td><td>${iso(
+      m.createdTs
+    )}</td></tr>
+    ${amendments.map(
+      (a, i) => `<tr class="${idx === i + 1 ? "me" : ""}"><td>v${a.version}</td><td><code>${a.newRulesHash}</code></td><td>${iso(a.ts)}</td></tr>`
+    ).join("")}</table>
     <h3>Settlement risk grade</h3>${gradeHtml(lintRules(json))}`;
   }
   async function recompute() {
@@ -560,11 +760,18 @@
     $("recomputeOut").innerHTML = `<p>Fetching ${esc(current.rules.primary_source?.url ?? "")} \u2026</p>`;
     try {
       const recorded = current.evidenceRaw;
-      const e = await evaluate(current.rules, recorded && $("useRecorded").checked ? async () => recorded : void 0);
+      const e = await evaluate(
+        current.rules,
+        recorded && $("useRecorded").checked ? async () => recorded : void 0
+      );
       const match = e.evidenceHash === current.m.evidenceHash;
       $("recomputeOut").innerHTML = `<ul class="checks">
-      <li class="pass">VALUE <span>${esc(e.value)} ${esc(e.operator)} ${esc(e.threshold)} \u2192 ${e.holds} \u2192 <b>${esc(e.outcome)}</b></span></li>
-      ${current.m.proposedTs ? `<li class="${match ? "pass" : "fail"}">${match ? "PASS" : "FAIL"} <span>Source response hash ${short(e.evidenceHash)} ${match ? "matches" : "does not match"} the resolver's on-chain evidence.</span></li>` : ""}
+      <li class="pass">VALUE <span>${esc(e.value)} ${esc(e.operator)} ${esc(e.threshold)} \u2192 ${e.holds} \u2192 <b>${esc(
+        e.outcome
+      )}</b></span></li>
+      ${current.m.proposedTs ? `<li class="${match ? "pass" : "fail"}">${match ? "PASS" : "FAIL"} <span>Source response hash ${short(
+        e.evidenceHash
+      )} ${match ? "matches" : "does not match"} the resolver's on-chain evidence.</span></li>` : ""}
       ${current.m.state === "Final" ? `<li class="${e.outcomeIndex === current.m.finalOutcome ? "pass" : "fail"}">${e.outcomeIndex === current.m.finalOutcome ? "PASS" : "FAIL"} <span>Recomputed outcome ${e.outcomeIndex === current.m.finalOutcome ? "equals" : "differs from"} the final on-chain outcome.</span></li>` : ""}
     </ul>`;
     } catch (err) {
@@ -578,7 +785,10 @@
     const programId = $("program").value.trim() || DEFAULT_PROGRAM;
     $("market").innerHTML = `<p>Loading\u2026</p>`;
     try {
-      if (!rpcUrl) throw new Error(sel === "custom" ? "Enter an RPC URL." : `Unknown cluster "${sel}". Pick devnet, localnet or a custom RPC.`);
+      if (!rpcUrl)
+        throw new Error(
+          sel === "custom" ? "Enter an RPC URL." : `Unknown cluster "${sel}". Pick devnet, localnet or a custom RPC.`
+        );
       const r = await fetchMarket(rpcUrl, address);
       if (!r) throw new Error("No account at that address on this cluster.");
       if (r.owner !== programId) throw new Error(`That account belongs to ${r.owner}, not the Rulebond program.`);
@@ -600,8 +810,17 @@
   async function loadDemo() {
     const s = await (await fetch("demo/snapshot.json")).json();
     const m = await decodeMarket(b642(s.market.data));
-    const amendments = (await Promise.all(s.amendments.map((a) => decodeAmendment(b642(a.data))))).sort((a, b) => a.version - b.version);
-    current = { address: s.market.address, m, amendments, source: `Recorded: ${s.cluster} run of scripts/demo.ts at ${s.recorded_at.replace("T", " ").slice(0, 19)} UTC. Account bytes exactly as returned by the RPC.`, rules: s.rules.v2, evidenceRaw: s.evidence.raw };
+    const amendments = (await Promise.all(s.amendments.map((a) => decodeAmendment(b642(a.data))))).sort(
+      (a, b) => a.version - b.version
+    );
+    current = {
+      address: s.market.address,
+      m,
+      amendments,
+      source: `Recorded: ${s.cluster} run of scripts/demo.ts at ${s.recorded_at.replace("T", " ").slice(0, 19)} UTC. Account bytes exactly as returned by the RPC.`,
+      rules: s.rules.v2,
+      evidenceRaw: s.evidence.raw
+    };
     $("useRecordedRow").hidden = false;
     render(current);
   }

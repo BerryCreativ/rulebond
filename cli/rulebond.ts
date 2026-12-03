@@ -6,7 +6,15 @@ import * as path from "path";
 import { lintRules, lintText, LintResult } from "../sdk/lint";
 import { rulesHash, toHex, canonicalJson } from "../sdk/canonical";
 import { evaluate } from "../sdk/evaluate";
-import { fetchMarket, fetchAmendments, checkHistory, checkParams, MarketView, OUTCOME_VOID, NONE_OUTCOME } from "../sdk/decode";
+import {
+  fetchMarket,
+  fetchAmendments,
+  checkHistory,
+  checkParams,
+  MarketView,
+  OUTCOME_VOID,
+  NONE_OUTCOME,
+} from "../sdk/decode";
 
 const IDL_PATH = path.join(__dirname, "..", "sdk", "idl", "rulebond.json");
 const DEFAULT_PROGRAM: string = JSON.parse(fs.readFileSync(IDL_PATH, "utf8")).address;
@@ -24,7 +32,10 @@ function parse(argv: string[]) {
       const k = a.slice(2);
       const n = argv[i + 1];
       if (n === undefined || n.startsWith("--")) opt[k] = "true";
-      else { opt[k] = n; i++; }
+      else {
+        opt[k] = n;
+        i++;
+      }
     } else pos.push(a);
   }
   return { pos, opt };
@@ -36,10 +47,12 @@ function die(msg: string): never {
   process.exit(1);
 }
 // An unknown --cluster used to fall through to devnet (e.g. "mainnet-beta" silently hit devnet).
-if (opt.cluster !== undefined && !RPCS[opt.cluster]) die(`Unknown cluster "${opt.cluster}". Use localnet or devnet, or pass --rpc <url>.`);
+if (opt.cluster !== undefined && !RPCS[opt.cluster])
+  die(`Unknown cluster "${opt.cluster}". Use localnet or devnet, or pass --rpc <url>.`);
 const explicitRpc = RPCS[opt.cluster ?? ""] ?? opt.rpc ?? process.env.RULEBOND_RPC;
 // Reads default to devnet; anything that sends a transaction must name its endpoint.
-if (!explicitRpc && WRITE_COMMANDS.has(pos[0])) die("Write commands need an explicit endpoint: --cluster localnet|devnet, --rpc <url>, or RULEBOND_RPC.");
+if (!explicitRpc && WRITE_COMMANDS.has(pos[0]))
+  die("Write commands need an explicit endpoint: --cluster localnet|devnet, --rpc <url>, or RULEBOND_RPC.");
 const rpcUrl = explicitRpc ?? RPCS.devnet;
 
 const need = (name: string): string => {
@@ -50,25 +63,32 @@ const need = (name: string): string => {
 const whole = (name: string, min = 0): number => {
   const v = need(name);
   const n = Number(v);
-  if (!/^\d+$/.test(v) || !Number.isSafeInteger(n) || n < min) throw new Error(`--${name} must be a whole number >= ${min} (got "${v}")`);
+  if (!/^\d+$/.test(v) || !Number.isSafeInteger(n) || n < min)
+    throw new Error(`--${name} must be a whole number >= ${min} (got "${v}")`);
   return n;
 };
 const timeArg = (name: string): number => {
   const v = need(name);
   const ms = Date.parse(v);
-  if (!/(Z|[+-]\d{2}:\d{2})$/.test(v) || Number.isNaN(ms)) throw new Error(`--${name} must be ISO-8601 with a zone, e.g. 2026-12-31T16:55:00Z (got "${v}")`);
+  if (!/(Z|[+-]\d{2}:\d{2})$/.test(v) || Number.isNaN(ms))
+    throw new Error(`--${name} must be ISO-8601 with a zone, e.g. 2026-12-31T16:55:00Z (got "${v}")`);
   return Math.floor(ms / 1000);
 };
 const outcomeArg = (): number => (opt.outcome === "void" ? OUTCOME_VOID : whole("outcome"));
 const programId = opt.program ?? process.env.RULEBOND_PROGRAM ?? DEFAULT_PROGRAM;
 
-const C = process.stdout.isTTY && !process.env.NO_COLOR
-  ? { g: "\x1b[32m", r: "\x1b[31m", y: "\x1b[33m", c: "\x1b[36m", d: "\x1b[2m", b: "\x1b[1m", x: "\x1b[0m" }
-  : { g: "", r: "", y: "", c: "", d: "", b: "", x: "" };
+const C =
+  process.stdout.isTTY && !process.env.NO_COLOR
+    ? { g: "\x1b[32m", r: "\x1b[31m", y: "\x1b[33m", c: "\x1b[36m", d: "\x1b[2m", b: "\x1b[1m", x: "\x1b[0m" }
+    : { g: "", r: "", y: "", c: "", d: "", b: "", x: "" };
 
 async function readRules(src: string): Promise<{ raw: string; json?: unknown }> {
   const raw = /^https?:\/\//.test(src) ? await (await fetch(src)).text() : fs.readFileSync(src, "utf8");
-  try { return { raw, json: JSON.parse(raw) }; } catch { return { raw }; }
+  try {
+    return { raw, json: JSON.parse(raw) };
+  } catch {
+    return { raw };
+  }
 }
 
 function printLint(r: LintResult) {
@@ -102,15 +122,20 @@ function printMarket(addr: string, m: MarketView, names?: string[]) {
   console.log(`    closes       ${iso(m.closeTs)}`);
   console.log(`    resolve by   ${iso(m.resolveByTs)}`);
   if (m.proposedTs) {
-    console.log(`    proposed     ${iso(m.proposedTs)}  outcome ${outcomeName(m, m.proposedOutcome, names)} by ${m.proposer}`);
+    console.log(
+      `    proposed     ${iso(m.proposedTs)}  outcome ${outcomeName(m, m.proposedOutcome, names)} by ${m.proposer}`
+    );
     console.log(`                 evidence ${m.evidenceHash.slice(0, 16)}... ${m.evidenceUri}`);
     console.log(`    window ends  ${iso(m.proposedTs + m.challengeWindow)}`);
   }
   if (m.challengedTs) {
-    console.log(`    challenged   ${iso(m.challengedTs)}  claims ${outcomeName(m, m.challengeOutcome, names)} by ${m.challenger}`);
+    console.log(
+      `    challenged   ${iso(m.challengedTs)}  claims ${outcomeName(m, m.challengeOutcome, names)} by ${m.challenger}`
+    );
     console.log(`                 evidence ${m.challengeEvidenceHash.slice(0, 16)}... ${m.challengeEvidenceUri}`);
   }
-  if (m.finalizedTs) console.log(`    ${C.g}final        ${iso(m.finalizedTs)}  outcome ${outcomeName(m, m.finalOutcome, names)}${C.x}`);
+  if (m.finalizedTs)
+    console.log(`    ${C.g}final        ${iso(m.finalizedTs)}  outcome ${outcomeName(m, m.finalOutcome, names)}${C.x}`);
 }
 
 async function loadMarket(addr: string) {
@@ -129,7 +154,8 @@ async function anchorClient() {
   const load = (p: string) => Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(p, "utf8"))));
   const payer = load(kpPath);
   const provider = new anchor.AnchorProvider(new Connection(rpcUrl, "confirmed"), new anchor.Wallet(payer), {
-    commitment: "confirmed", preflightCommitment: "confirmed",
+    commitment: "confirmed",
+    preflightCommitment: "confirmed",
   });
   const idl = JSON.parse(fs.readFileSync(IDL_PATH, "utf8"));
   idl.address = programId;
@@ -163,7 +189,10 @@ async function main() {
       const { raw, json } = await readRules(pos[1]);
       const r = json ? lintRules(json as any) : lintText(raw);
       if (opt.json) console.log(JSON.stringify(r, null, 2));
-      else { console.log(`${C.d}${json ? "structured rules" : "plain-text rules"}: ${pos[1]}${C.x}`); printLint(r); }
+      else {
+        console.log(`${C.d}${json ? "structured rules" : "plain-text rules"}: ${pos[1]}${C.x}`);
+        printLint(r);
+      }
       process.exitCode = r.findings.some((f) => f.severity === "error") ? 2 : 0;
       return;
     }
@@ -184,7 +213,10 @@ async function main() {
       console.log(`  value         ${e.value}`);
       console.log(`  test          ${e.value} ${e.operator} ${e.threshold} -> ${e.holds}`);
       console.log(`  outcome       ${C.g}${e.outcomeIndex} (${e.outcome})${C.x}`);
-      if (opt.save) { fs.writeFileSync(opt.save, e.raw); console.log(`  saved         ${opt.save}`); }
+      if (opt.save) {
+        fs.writeFileSync(opt.save, e.raw);
+        console.log(`  saved         ${opt.save}`);
+      }
       return;
     }
     case "show": {
@@ -206,14 +238,31 @@ async function main() {
       console.log(`  v1  ${hist.originalHash}  ${iso(m.createdTs)}`);
       for (const a of amendments) console.log(`  v${a.version}  ${a.newRulesHash}  ${iso(a.ts)}  ${a.newRulesUri}`);
       console.log(`${C.b}Checks${C.x}`);
-      const ok = (b: boolean, s: string) => { console.log(`  ${b ? C.g + "PASS" : C.r + "FAIL"}${C.x} ${s}`); return b; };
-      const a = ok(local === m.rulesHash, `rules file hash ${local.slice(0, 16)}... ${local === m.rulesHash ? "matches" : "does NOT match"} on-chain v${m.version}`);
-      const b = ok(hist.ok, hist.ok ? `amendment chain unbroken (${amendments.length} amendment${amendments.length === 1 ? "" : "s"}, all before close)` : hist.problems.join("; "));
+      const ok = (b: boolean, s: string) => {
+        console.log(`  ${b ? C.g + "PASS" : C.r + "FAIL"}${C.x} ${s}`);
+        return b;
+      };
+      const a = ok(
+        local === m.rulesHash,
+        `rules file hash ${local.slice(0, 16)}... ${local === m.rulesHash ? "matches" : "does NOT match"} on-chain v${
+          m.version
+        }`
+      );
+      const b = ok(
+        hist.ok,
+        hist.ok
+          ? `amendment chain unbroken (${amendments.length} amendment${
+              amendments.length === 1 ? "" : "s"
+            }, all before close)`
+          : hist.problems.join("; ")
+      );
       const prior = [hist.originalHash, ...amendments.map((x) => x.newRulesHash)].indexOf(local);
-      if (local !== m.rulesHash && prior >= 0) console.log(`  ${C.y}note${C.x} this file is rules v${prior + 1}, not the current version`);
+      if (local !== m.rulesHash && prior >= 0)
+        console.log(`  ${C.y}note${C.x} this file is rules v${prior + 1}, not the current version`);
       const terms = checkParams(m, json);
       let p = true;
-      if (!terms.fail.length && !terms.warn.length) ok(true, "rules file agrees with the on-chain close, resolve-by, parties, window and bond");
+      if (!terms.fail.length && !terms.warn.length)
+        ok(true, "rules file agrees with the on-chain close, resolve-by, parties, window and bond");
       for (const x of terms.fail) p = ok(false, x) && p;
       for (const x of terms.warn) console.log(`  ${C.y}WARN${C.x} ${x}`);
       console.log();
@@ -231,18 +280,31 @@ async function main() {
       if (lint.findings.some((f) => f.severity === "error") && !opt.force)
         throw new Error("Rules have errors. Fix them or pass --force.");
       const bondSol = Number(need("bond"));
-      if (!Number.isFinite(bondSol) || bondSol <= 0) throw new Error(`--bond must be a positive number of SOL (got "${opt.bond}")`);
+      if (!Number.isFinite(bondSol) || bondSol <= 0)
+        throw new Error(`--bond must be a positive number of SOL (got "${opt.bond}")`);
       if (!/^\d+$/.test(need("id"))) throw new Error(`--id must be a whole number (got "${opt.id}")`);
       const params = {
-        marketId: BigInt(opt.id), rules: json, rulesUri: need("uri"), outcomeCount: opt.outcomes !== undefined ? whole("outcomes", 2) : Number((json as any).outcomes?.length ?? 2),
-        closeTs: timeArg("close"), resolveByTs: timeArg("resolve-by"), challengeWindow: whole("window", 1),
-        bondLamports: BigInt(Math.round(bondSol * 1e9)), resolver: new PublicKey(need("resolver")), arbiter: new PublicKey(need("arbiter")),
+        marketId: BigInt(opt.id),
+        rules: json,
+        rulesUri: need("uri"),
+        outcomeCount: opt.outcomes !== undefined ? whole("outcomes", 2) : Number((json as any).outcomes?.length ?? 2),
+        closeTs: timeArg("close"),
+        resolveByTs: timeArg("resolve-by"),
+        challengeWindow: whole("window", 1),
+        bondLamports: BigInt(Math.round(bondSol * 1e9)),
+        resolver: new PublicKey(need("resolver")),
+        arbiter: new PublicKey(need("arbiter")),
       };
       // The rules hash only covers the file. Refuse to commit a file that contradicts the terms being sent on-chain.
-      const terms = checkParams({ ...params, creator: payer.publicKey.toBase58(), resolver: opt.resolver, arbiter: opt.arbiter }, json);
+      const terms = checkParams(
+        { ...params, creator: payer.publicKey.toBase58(), resolver: opt.resolver, arbiter: opt.arbiter },
+        json
+      );
       for (const x of [...terms.fail, ...terms.warn]) console.log(`${C.y}mismatch${C.x} ${x}`);
       if ((terms.fail.length || terms.warn.length) && !opt["allow-mismatch"])
-        throw new Error("The rules file disagrees with the on-chain terms above. Fix the file or the flags, or pass --allow-mismatch.");
+        throw new Error(
+          "The rules file disagrees with the on-chain terms above. Fix the file or the flags, or pass --allow-mismatch."
+        );
       const { market, sig } = await client.createMarket(payer, params);
       console.log(`market ${market.toBase58()}\ntx     ${sig}`);
       void anchor;
@@ -269,11 +331,15 @@ async function main() {
       const mk = new PublicKey(pos[1]);
       const out = cmd === "finalize" || cmd === "expire" ? 0 : outcomeArg();
       const sig =
-        cmd === "propose" ? await client.propose(payer, mk, out, opt.evidence ?? "", opt["evidence-uri"] ?? "")
-        : cmd === "challenge" ? await client.challenge(payer, mk, out, opt.evidence ?? "", opt["evidence-uri"] ?? "")
-        : cmd === "arbitrate" ? await client.arbitrate(payer, mk, out)
-        : cmd === "expire" ? await client.expireDispute(mk)
-        : await client.finalize(mk);
+        cmd === "propose"
+          ? await client.propose(payer, mk, out, opt.evidence ?? "", opt["evidence-uri"] ?? "")
+          : cmd === "challenge"
+          ? await client.challenge(payer, mk, out, opt.evidence ?? "", opt["evidence-uri"] ?? "")
+          : cmd === "arbitrate"
+          ? await client.arbitrate(payer, mk, out)
+          : cmd === "expire"
+          ? await client.expireDispute(mk)
+          : await client.finalize(mk);
       console.log(`tx ${sig}`);
       return;
     }
