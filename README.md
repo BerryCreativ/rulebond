@@ -121,10 +121,10 @@ Program ID (localnet and devnet config): `DG4jho3Ts5tCumahADQrYuj4NDqNHqACx5Yu2b
 
 | Instruction | Who | Checks |
 |---|---|---|
-| `create_market(market_id, args)` | creator | 2-16 outcomes, close in the future, resolve-by after close, window 1s-30d, bond > 0, arbiter != resolver, URI <= 200 bytes |
+| `create_market(market_id, args)` | creator | 2-16 outcomes, close in the future, resolve-by after close, window 1s-30d, bond > 0, arbiter != resolver, neither is the zero address, URI <= 200 bytes |
 | `amend_rules(new_hash, new_uri, reason_hash)` | creator | state Open, before close, hash differs; creates `Amendment` v+1 |
-| `propose_outcome(outcome, evidence_hash, evidence_uri)` | resolver, or anyone after resolve-by | after close, valid outcome; moves the bond into the market account |
-| `challenge(claimed_outcome, evidence_hash, evidence_uri)` | anyone but the proposer | inside the window, different outcome (or VOID); same bond |
+| `propose_outcome(outcome, evidence_hash, evidence_uri)` | resolver, or anyone after resolve-by | after close, valid outcome, proposer is not the arbiter; moves the bond into the market account |
+| `challenge(claimed_outcome, evidence_hash, evidence_uri)` | anyone but the proposer | inside the window, different outcome (or VOID), challenger is not the arbiter; same bond |
 | `finalize()` | anyone | window passed, no challenge; bond back to the proposer |
 | `arbitrate(outcome)` | arbiter | state Disputed; right side gets both bonds, VOID (255) refunds both |
 

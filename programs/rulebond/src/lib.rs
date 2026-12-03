@@ -34,6 +34,10 @@ pub mod rulebond {
         );
         require!(args.bond_lamports > 0, RulebondError::ZeroBond);
         require!(args.resolver != args.arbiter, RulebondError::ArbiterIsResolver);
+        require!(
+            args.resolver != Pubkey::default() && args.arbiter != Pubkey::default(),
+            RulebondError::ZeroAddress
+        );
         require!(args.rules_hash != [0u8; 32], RulebondError::EmptyHash);
 
         let m = &mut ctx.accounts.market;
@@ -126,6 +130,8 @@ pub mod rulebond {
                 proposer == m.resolver || now > m.resolve_by_ts,
                 RulebondError::NotResolver
             );
+            // The arbiter rules on disputes, so it must not be a party to one.
+            require!(proposer != m.arbiter, RulebondError::ArbiterConflict);
         }
         let bond = ctx.accounts.market.bond_lamports;
         system_program::transfer(
@@ -164,6 +170,7 @@ pub mod rulebond {
             require!(m.state == MarketState::Proposed, RulebondError::WrongState);
             require!(now < m.proposed_ts + m.challenge_window, RulebondError::WindowClosed);
             require!(challenger != m.proposer, RulebondError::SelfChallenge);
+            require!(challenger != m.arbiter, RulebondError::ArbiterConflict);
             require!(
                 claimed_outcome < m.outcome_count || claimed_outcome == OUTCOME_VOID,
                 RulebondError::BadOutcome
@@ -482,4 +489,8 @@ pub enum RulebondError {
     WrongAccount,
     #[msg("Market account cannot cover this payout")]
     Insolvent,
+    #[msg("Resolver and arbiter must not be the zero address")]
+    ZeroAddress,
+    #[msg("The arbiter cannot propose or challenge in its own market")]
+    ArbiterConflict,
 }

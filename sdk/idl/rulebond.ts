@@ -532,6 +532,16 @@ export type Rulebond = {
       "code": 6021,
       "name": "insolvent",
       "msg": "Market account cannot cover this payout"
+    },
+    {
+      "code": 6022,
+      "name": "zeroAddress",
+      "msg": "Resolver and arbiter must not be the zero address"
+    },
+    {
+      "code": 6023,
+      "name": "arbiterConflict",
+      "msg": "The arbiter cannot propose or challenge in its own market"
     }
   ],
   "types": [

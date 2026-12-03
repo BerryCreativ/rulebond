@@ -526,6 +526,16 @@
       "code": 6021,
       "name": "Insolvent",
       "msg": "Market account cannot cover this payout"
+    },
+    {
+      "code": 6022,
+      "name": "ZeroAddress",
+      "msg": "Resolver and arbiter must not be the zero address"
+    },
+    {
+      "code": 6023,
+      "name": "ArbiterConflict",
+      "msg": "The arbiter cannot propose or challenge in its own market"
     }
   ],
   "types": [
