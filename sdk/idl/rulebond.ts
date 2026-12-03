@@ -246,6 +246,45 @@ export type Rulebond = {
       ]
     },
     {
+      "name": "expireDispute",
+      "docs": [
+        "Permissionless escape hatch for a silent arbiter. Once the arbiter's time is up",
+        "(ARBITER_WINDOWS challenge windows after the challenge), the dispute ends as VOID",
+        "and each side gets its own bond back, so bonds are never locked forever."
+      ],
+      "discriminator": [
+        241,
+        116,
+        178,
+        182,
+        234,
+        173,
+        61,
+        120
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "proposer",
+          "writable": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "challenger",
+          "writable": true,
+          "relations": [
+            "market"
+          ]
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "finalize",
       "docs": [
         "Permissionless: after an unchallenged window, the proposal becomes final",
@@ -543,6 +582,11 @@ export type Rulebond = {
       "code": 6023,
       "name": "arbiterConflict",
       "msg": "The arbiter cannot propose or challenge in its own market"
+    },
+    {
+      "code": 6024,
+      "name": "disputeOpen",
+      "msg": "The arbiter still has time to rule on this dispute"
     }
   ],
   "types": [

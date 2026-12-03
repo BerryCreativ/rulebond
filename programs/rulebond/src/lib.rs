@@ -13,6 +13,9 @@ pub const MAX_OUTCOMES: u8 = 16;
 pub const OUTCOME_VOID: u8 = 255;
 pub const NONE_OUTCOME: u8 = 254;
 pub const MAX_CHALLENGE_WINDOW: i64 = 30 * 24 * 60 * 60;
+/// The arbiter has this many challenge windows, counted from the challenge, to rule.
+/// After that anyone may expire the dispute and both bonds are refunded.
+pub const ARBITER_WINDOWS: i64 = 2;
 
 #[program]
 pub mod rulebond {
@@ -248,6 +251,30 @@ pub mod rulebond {
         emit!(MarketFinalized { market: m.key(), final_outcome: outcome, disputed: true });
         Ok(())
     }
+
+    /// Permissionless escape hatch for a silent arbiter. Once the arbiter's time is up
+    /// (ARBITER_WINDOWS challenge windows after the challenge), the dispute ends as VOID
+    /// and each side gets its own bond back, so bonds are never locked forever.
+    pub fn expire_dispute(ctx: Context<ExpireDispute>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let m = &mut ctx.accounts.market;
+        require!(m.state == MarketState::Disputed, RulebondError::WrongState);
+        let deadline = m
+            .challenge_window
+            .checked_mul(ARBITER_WINDOWS)
+            .and_then(|w| m.challenged_ts.checked_add(w))
+            .ok_or(RulebondError::Insolvent)?;
+        require!(now >= deadline, RulebondError::DisputeOpen);
+        let bond = m.bond_lamports;
+        let market_ai = m.to_account_info();
+        move_lamports(&market_ai, &ctx.accounts.proposer.to_account_info(), bond)?;
+        move_lamports(&market_ai, &ctx.accounts.challenger.to_account_info(), bond)?;
+        m.state = MarketState::Final;
+        m.final_outcome = OUTCOME_VOID;
+        m.finalized_ts = now;
+        emit!(MarketFinalized { market: m.key(), final_outcome: OUTCOME_VOID, disputed: true });
+        Ok(())
+    }
 }
 
 fn move_lamports(from: &AccountInfo, to: &AccountInfo, amount: u64) -> Result<()> {
@@ -411,6 +438,22 @@ pub struct Arbitrate<'info> {
     pub challenger: UncheckedAccount<'info>,
 }
 
+#[derive(Accounts)]
+pub struct ExpireDispute<'info> {
+    #[account(
+        mut,
+        has_one = proposer @ RulebondError::WrongAccount,
+        has_one = challenger @ RulebondError::WrongAccount
+    )]
+    pub market: Account<'info, Market>,
+    /// CHECK: must equal market.proposer (has_one); only receives lamports.
+    #[account(mut)]
+    pub proposer: UncheckedAccount<'info>,
+    /// CHECK: must equal market.challenger (has_one); only receives lamports.
+    #[account(mut)]
+    pub challenger: UncheckedAccount<'info>,
+}
+
 #[event]
 pub struct MarketCreated {
     pub market: Pubkey,
@@ -496,4 +539,6 @@ pub enum RulebondError {
     ZeroAddress,
     #[msg("The arbiter cannot propose or challenge in its own market")]
     ArbiterConflict,
+    #[msg("The arbiter still has time to rule on this dispute")]
+    DisputeOpen,
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env -S npx tsx
 // Rulebond CLI: lint, hash, create, amend, propose, challenge, finalize,
-// arbitrate, show, verify. Read commands need no keys.
+// arbitrate, expire, show, verify. Read commands need no keys.
 import * as fs from "fs";
 import * as path from "path";
 import { lintRules, lintText, LintResult } from "../sdk/lint";
@@ -124,6 +124,7 @@ Write (--keypair <path>):
   challenge <market> --outcome <i|void> --evidence <text> --evidence-uri <url>
   finalize <market>
   arbitrate <market> --outcome <i|void>
+  expire <market>                            arbiter silent for 2 windows: end the dispute as VOID, refund both bonds
 Options: --cluster localnet|devnet | --rpc <url>, --program <id>`;
 
 async function main() {
@@ -215,6 +216,7 @@ async function main() {
     case "propose":
     case "challenge":
     case "arbitrate":
+    case "expire":
     case "finalize": {
       const { client, payer } = await anchorClient();
       const { PublicKey } = await import("@solana/web3.js");
@@ -224,6 +226,7 @@ async function main() {
         cmd === "propose" ? await client.propose(payer, mk, out, opt.evidence ?? "", opt["evidence-uri"] ?? "")
         : cmd === "challenge" ? await client.challenge(payer, mk, out, opt.evidence ?? "", opt["evidence-uri"] ?? "")
         : cmd === "arbitrate" ? await client.arbitrate(payer, mk, out)
+        : cmd === "expire" ? await client.expireDispute(mk)
         : await client.finalize(mk);
       console.log(`tx ${sig}`);
       return;

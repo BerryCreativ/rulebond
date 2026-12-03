@@ -114,4 +114,30 @@ describe("review fixes (program)", function () {
     expect(m.state).to.deep.equal({ final: {} });
     expect(m.finalOutcome).to.equal(2);
   });
+
+  // RB-3
+  it("RB-3: a silent arbiter cannot lock the bonds forever", async () => {
+    await client.propose(resolver, mk.expire2, 0, "resolver", "e");
+    // only a Disputed market can expire (no challenger exists yet, so Anchor rejects the accounts first)
+    await expectErr(client.expireDispute(mk.expire2), "AnchorError");
+    expect((await client.fetch(mk.expire2)).state).to.deep.equal({ proposed: {} });
+
+    await client.propose(resolver, mk.expire, 0, "resolver", "e");
+    await client.challenge(challenger, mk.expire, 1, "challenger", "e");
+    await expectErr(client.expireDispute(mk.expire), "DisputeOpen"); // the arbiter still has time
+    const d = await client.fetch(mk.expire);
+    await waitUntil(d.challengedTs.toNumber() + 2 * WINDOW);
+
+    const r = await bal(resolver.publicKey), c = await bal(challenger.publicKey);
+    await client.expireDispute(mk.expire); // anyone can call it
+    expect((await bal(resolver.publicKey)) - r).to.equal(BOND);
+    expect((await bal(challenger.publicKey)) - c).to.equal(BOND);
+    const m = await client.fetch(mk.expire);
+    expect(m.state).to.deep.equal({ final: {} });
+    expect(m.finalOutcome).to.equal(OUTCOME_VOID);
+    await expectErr(client.expireDispute(mk.expire), "WrongState");
+    await expectErr(client.arbitrate(arbiter, mk.expire, 0), "WrongState");
+    const info = (await conn.getAccountInfo(mk.expire, "confirmed"))!;
+    expect(info.lamports).to.be.at.least(await conn.getMinimumBalanceForRentExemption(info.data.length));
+  });
 });

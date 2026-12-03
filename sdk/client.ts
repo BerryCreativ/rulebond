@@ -100,6 +100,15 @@ export class RulebondClient {
       .rpc();
   }
 
+  /** Permissionless: after the arbiter's deadline passes, refund both bonds and mark the market VOID. */
+  async expireDispute(market: PublicKey) {
+    const m = await this.fetch(market);
+    return this.program.methods
+      .expireDispute()
+      .accountsPartial({ market, proposer: m.proposer, challenger: m.challenger })
+      .rpc();
+  }
+
   fetch(market: PublicKey) {
     return this.program.account.market.fetch(market);
   }

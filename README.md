@@ -35,6 +35,7 @@ create_market ─► Open ┴─ close_ts ─► propose_outcome (resolver; anyo
                                          ▼
                                      Disputed ─► arbitrate (arbiter) ─► Final
                                                  right side takes both bonds; VOID, or an outcome neither side claimed, refunds both
+                                                 (silent arbiter: expire_dispute after 2 windows = VOID)
 ```
 
 ## Quick start
@@ -76,7 +77,7 @@ npm run cli -- verify <market> --rules demo-out/rules-v2.json --cluster localnet
 
 `verify` re-hashes your rules file, compares it with the on-chain hash, rebuilds the amendment chain (v1 -> v2 -> ...), checks that it is unbroken and that every amendment is dated before close, and prints the grade. If your file is an older version it tells you which one.
 
-Write commands take `--keypair <file>`: `create`, `amend`, `propose`, `challenge`, `finalize`, `arbitrate`. Run `npm run cli` for the full list. `create` refuses rules with lint errors unless you pass `--force`.
+Write commands take `--keypair <file>`: `create`, `amend`, `propose`, `challenge`, `finalize`, `arbitrate`, `expire`. Run `npm run cli` for the full list. `create` refuses rules with lint errors unless you pass `--force`.
 
 ## Viewer
 
@@ -126,6 +127,7 @@ Program ID (localnet and devnet config): `DG4jho3Ts5tCumahADQrYuj4NDqNHqACx5Yu2b
 | `propose_outcome(outcome, evidence_hash, evidence_uri)` | resolver, or anyone after resolve-by | after close, valid outcome, proposer is not the arbiter; moves the bond into the market account |
 | `challenge(claimed_outcome, evidence_hash, evidence_uri)` | anyone but the proposer | inside the window, different outcome (or VOID), challenger is not the arbiter; same bond |
 | `finalize()` | anyone | window passed, no challenge; bond back to the proposer |
+| `expire_dispute()` | anyone | state Disputed and two challenge windows have passed since the challenge; ends VOID, both bonds refunded |
 | `arbitrate(outcome)` | arbiter | state Disputed; right side gets both bonds; VOID (255), or an outcome neither side claimed, refunds both |
 
 PDAs: `Market = ["market", creator, market_id u64 LE]`, `Amendment = ["amend", market, version u16 LE]`. Field layout is in `sdk/decode.ts` (a dependency-free decoder, tested against the Anchor client). To use a result, read the `Market` account and check `state == Final` and `final_outcome` (255 means VOID).
@@ -137,10 +139,10 @@ PDAs: `Market = ["market", creator, market_id u64 LE]`, `Amendment = ["amend", m
 ## Limits and next steps
 
 - Not audited. Use small bonds.
-- The arbiter is trusted to rule on disputes. A market is only as good as the arbiter it names, which is why the arbiter's key is public and cannot be the resolver. There is no arbiter deadline yet, so a silent arbiter leaves a market Disputed.
+- The arbiter is trusted to rule on disputes. A market is only as good as the arbiter it names, which is why the arbiter's key is public and cannot be the resolver. If the arbiter stays silent for two challenge windows after a challenge, anyone can call `expire_dispute`: the market ends VOID and each side gets its own bond back.
 - Rules and evidence files live off-chain at their URI. Only their hashes are on-chain, so anyone holding the file can prove it is the one that was committed.
 - `recompute` handles binary markets with one numeric field from a JSON source. Other market types still get the commitment, amendments, bonds and linting.
-- Next: an arbiter deadline with automatic VOID, SPL-token bonds, and a CPI helper so a market program can require a Final Rulebond record before payout.
+- Next: SPL-token bonds, and a CPI helper so a market program can require a Final Rulebond record before payout.
 
 ## License
 
