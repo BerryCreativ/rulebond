@@ -30,7 +30,36 @@ function parse(argv: string[]) {
   return { pos, opt };
 }
 const { pos, opt } = parse(process.argv.slice(2));
-const rpcUrl = RPCS[opt.cluster ?? ""] ?? opt.rpc ?? process.env.RULEBOND_RPC ?? RPCS.devnet;
+const WRITE_COMMANDS = new Set(["create", "amend", "propose", "challenge", "finalize", "arbitrate", "expire"]);
+function die(msg: string): never {
+  console.error(`error: ${msg}`);
+  process.exit(1);
+}
+// An unknown --cluster used to fall through to devnet (e.g. "mainnet-beta" silently hit devnet).
+if (opt.cluster !== undefined && !RPCS[opt.cluster]) die(`Unknown cluster "${opt.cluster}". Use localnet or devnet, or pass --rpc <url>.`);
+const explicitRpc = RPCS[opt.cluster ?? ""] ?? opt.rpc ?? process.env.RULEBOND_RPC;
+// Reads default to devnet; anything that sends a transaction must name its endpoint.
+if (!explicitRpc && WRITE_COMMANDS.has(pos[0])) die("Write commands need an explicit endpoint: --cluster localnet|devnet, --rpc <url>, or RULEBOND_RPC.");
+const rpcUrl = explicitRpc ?? RPCS.devnet;
+
+const need = (name: string): string => {
+  const v = opt[name];
+  if (v === undefined || v === "true") throw new Error(`--${name} is required`);
+  return v;
+};
+const whole = (name: string, min = 0): number => {
+  const v = need(name);
+  const n = Number(v);
+  if (!/^\d+$/.test(v) || !Number.isSafeInteger(n) || n < min) throw new Error(`--${name} must be a whole number >= ${min} (got "${v}")`);
+  return n;
+};
+const timeArg = (name: string): number => {
+  const v = need(name);
+  const ms = Date.parse(v);
+  if (!/(Z|[+-]\d{2}:\d{2})$/.test(v) || Number.isNaN(ms)) throw new Error(`--${name} must be ISO-8601 with a zone, e.g. 2026-12-31T16:55:00Z (got "${v}")`);
+  return Math.floor(ms / 1000);
+};
+const outcomeArg = (): number => (opt.outcome === "void" ? OUTCOME_VOID : whole("outcome"));
 const programId = opt.program ?? process.env.RULEBOND_PROGRAM ?? DEFAULT_PROGRAM;
 
 const C = process.stdout.isTTY && !process.env.NO_COLOR
@@ -195,16 +224,19 @@ async function main() {
     case "create": {
       const { client, payer, anchor } = await anchorClient();
       const { PublicKey } = await import("@solana/web3.js");
-      const { json } = await readRules(opt.rules);
+      const { json } = await readRules(need("rules"));
+      if (!json || typeof json !== "object") throw new Error("create needs a JSON rules file (an object)");
       const lint = lintRules(json as any);
       printLint(lint);
       if (lint.findings.some((f) => f.severity === "error") && !opt.force)
         throw new Error("Rules have errors. Fix them or pass --force.");
-      const toTs = (s: string) => Math.floor(Date.parse(s) / 1000);
+      const bondSol = Number(need("bond"));
+      if (!Number.isFinite(bondSol) || bondSol <= 0) throw new Error(`--bond must be a positive number of SOL (got "${opt.bond}")`);
+      if (!/^\d+$/.test(need("id"))) throw new Error(`--id must be a whole number (got "${opt.id}")`);
       const params = {
-        marketId: BigInt(opt.id), rules: json, rulesUri: opt.uri, outcomeCount: Number(opt.outcomes ?? (json as any).outcomes?.length ?? 2),
-        closeTs: toTs(opt.close), resolveByTs: toTs(opt["resolve-by"]), challengeWindow: Number(opt.window),
-        bondLamports: BigInt(Math.round(Number(opt.bond) * 1e9)), resolver: new PublicKey(opt.resolver), arbiter: new PublicKey(opt.arbiter),
+        marketId: BigInt(opt.id), rules: json, rulesUri: need("uri"), outcomeCount: opt.outcomes !== undefined ? whole("outcomes", 2) : Number((json as any).outcomes?.length ?? 2),
+        closeTs: timeArg("close"), resolveByTs: timeArg("resolve-by"), challengeWindow: whole("window", 1),
+        bondLamports: BigInt(Math.round(bondSol * 1e9)), resolver: new PublicKey(need("resolver")), arbiter: new PublicKey(need("arbiter")),
       };
       // The rules hash only covers the file. Refuse to commit a file that contradicts the terms being sent on-chain.
       const terms = checkParams({ ...params, creator: payer.publicKey.toBase58(), resolver: opt.resolver, arbiter: opt.arbiter }, json);
@@ -219,8 +251,10 @@ async function main() {
     case "amend": {
       const { client, payer } = await anchorClient();
       const { PublicKey } = await import("@solana/web3.js");
-      const { json } = await readRules(opt.rules);
-      const r = await client.amendRules(payer, new PublicKey(pos[1]), json, opt.uri, opt.reason ?? "");
+      const { json } = await readRules(need("rules"));
+      if (!json || typeof json !== "object") throw new Error("amend needs a JSON rules file (an object)");
+      if (!pos[1]) throw new Error("amend needs a market address");
+      const r = await client.amendRules(payer, new PublicKey(pos[1]), json, need("uri"), opt.reason ?? "");
       console.log(`amendment ${r.amendment.toBase58()}\ntx        ${r.sig}`);
       return;
     }
@@ -231,8 +265,9 @@ async function main() {
     case "finalize": {
       const { client, payer } = await anchorClient();
       const { PublicKey } = await import("@solana/web3.js");
+      if (!pos[1]) throw new Error(`${cmd} needs a market address`);
       const mk = new PublicKey(pos[1]);
-      const out = opt.outcome === "void" ? OUTCOME_VOID : Number(opt.outcome);
+      const out = cmd === "finalize" || cmd === "expire" ? 0 : outcomeArg();
       const sig =
         cmd === "propose" ? await client.propose(payer, mk, out, opt.evidence ?? "", opt["evidence-uri"] ?? "")
         : cmd === "challenge" ? await client.challenge(payer, mk, out, opt.evidence ?? "", opt["evidence-uri"] ?? "")

@@ -77,7 +77,7 @@ npm run cli -- verify <market> --rules demo-out/rules-v2.json --cluster localnet
 
 `verify` re-hashes your rules file, compares it with the on-chain hash, rebuilds the amendment chain (v1 -> v2 -> ...), checks that it is unbroken and that every amendment is dated before close, checks that the file's close time, resolve-by time, resolver, arbiter and outcome count match the market account (FAIL) and that its challenge window and bond match too (WARN), and prints the grade. `create` refuses a rules file that disagrees with its own flags unless you pass `--allow-mismatch`. If your file is an older version it tells you which one.
 
-Write commands take `--keypair <file>`: `create`, `amend`, `propose`, `challenge`, `finalize`, `arbitrate`, `expire`. Run `npm run cli` for the full list. `create` refuses rules with lint errors unless you pass `--force`.
+Write commands take `--keypair <file>` and must name their endpoint with `--cluster localnet|devnet`, `--rpc <url>` or `RULEBOND_RPC` (reads default to devnet; an unknown `--cluster` is an error): `create`, `amend`, `propose`, `challenge`, `finalize`, `arbitrate`, `expire`. Run `npm run cli` for the full list. `create` refuses rules with lint errors unless you pass `--force`.
 
 ## Viewer
 
