@@ -1,107 +1,107 @@
 {
   "note": "Recorded from a localnet run of scripts/demo.ts. Account bytes are exactly as returned by the RPC.",
-  "recorded_at": "2026-12-03T17:59:04.979Z",
+  "recorded_at": "2026-12-03T18:49:05.229Z",
   "cluster": "localnet",
   "program_id": "DG4jho3Ts5tCumahADQrYuj4NDqNHqACx5Yu2b8ZTBFq",
   "market": {
-    "address": "AKtSuSvYQSdLaoadUybzUXdhfTBYhG4CXRjoNvubd3o4",
-    "data": "277VNwDjxpo6Qukm/kMiaM8q92YjRRyY45gYQAXwCwjQUyX1UBmFA6Y8Dj2iAQAAjk7AQ4mw9B3vsqAxIlfYhd3US9vH1oiXADAQNGD9NC4ClVGc6+hXiWaYMVAJuFwy5qNj1DRXu3q68EyiwecIKIrBCA0z385xix3F4z+h52nCIQCU7p4PNnEdYNeDzO/yFgAAAGRlbW8tb3V0L3J1bGVzLXYyLmpzb24Cxq0RawAAAAA8sBFrAAAAABQAAAAAAAAAAMqaOwAAAAACAAOgrRFrAAAAAKCtEWsAAAAAjk7AQ4mw9B3vsqAxIlfYhd3US9vH1oiXADAQNGD9NC4B2pWoX6cyki9gvV4h3sZs8xCeGgkGCK1Esa22KtkCO9kWAAAAZGVtby1vdXQvZXZpZGVuY2UuanNvbuetEWsAAAAAZkTC4wKwPFxnqkB3+6582hLlANj2H99A+KpP8oJ2lkUAzwbsKLIHrwX2IdDRfZp53L8UvJ82q3tIH/ls9lCeOGocAAAAaHR0cHM6Ly9leGFtcGxlLm9yZy9teS1jbGFpbeetEWsAAAAAAeitEWsAAAAA/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    "address": "5VwNw51vm4P1uw1LdkKx14ifnoccisb5CdZavP6prtSU",
+    "data": "277VNwDjxpr2legAYKPx/ur9G9fRHPL+ny6YwXX2DMZhfRdKPEZRlVsOPD2iAQAA0oiiqm0x7uuL3LvOg4TUyscqr1Ze1Wq4KiL50jLlAEGxrss3WaHHD8gMeC/ibUwdQ2lyCxZa6wVD2K5kvEaiOXKbLdnPnjvePS3FZGKvQUKEg1lKtVKLhDtmdgJFmRC0FgAAAGRlbW8tb3V0L3J1bGVzLXYyLmpzb24CfrkRawAAAAD0uxFrAAAAABQAAAAAAAAAAMqaOwAAAAACAANbuRFrAAAAAFu5EWsAAAAA0oiiqm0x7uuL3LvOg4TUyscqr1Ze1Wq4KiL50jLlAEEBqiVszC1LiSjFibU2YJIySADS/QkTWDZuPPBOkttNEg0WAAAAZGVtby1vdXQvZXZpZGVuY2UuanNvbp+5EWsAAAAAfzaEZf6f+H6hQecQc1ZpdZHJwmolzUC++9V5874YhGIAzwbsKLIHrwX2IdDRfZp53L8UvJ82q3tIH/ls9lCeOGocAAAAaHR0cHM6Ly9leGFtcGxlLm9yZy9teS1jbGFpbZ+5EWsAAAAAAaC5EWsAAAAA/QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
   },
   "amendments": [
     {
-      "address": "3n8c4ZcHbkUoocaYatYreUqFvPYPKSppF5QiPi69oVrP",
-      "data": "1tqy5LYXNxGKj87K/6Rnoi40PN+ABaXy1E/RXCMlX/md0f0oY/dstwIAiALS1F84bMrcs/8PhVTY3ZWr5d87qztheYubE92AkW+KwQgNM9/OcYsdxeM/oedpwiEAlO6eDzZxHWDXg8zv8hYAAABkZW1vLW91dC9ydWxlcy12Mi5qc29ueBQ/ptCfN/OBu/0Q8BruvOtnhrPvsHpGzeAbdAc4AiKgrRFrAAAAAP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      "address": "8R3mt6ajFCtRKGsqT4dng5SaBBwWNiDwgh88tGxGXihN",
+      "data": "1tqy5LYXNxFC2H70pgBqnb4IKHWQ1AMPZaYno9ZTKpLhtrrC7gY2qQIAXfIzwi4i3dN33pDDlBobUJBZHR8BBr0+oDn9/GvlHgJymy3Zz5473j0txWRir0FChINZSrVSi4Q7ZnYCRZkQtBYAAABkZW1vLW91dC9ydWxlcy12Mi5qc29ueBQ/ptCfN/OBu/0Q8BruvOtnhrPvsHpGzeAbdAc4AiJbuRFrAAAAAP0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
     }
   ],
   "rules": {
     "v1": {
       "schema": "rulebond/rules@1",
-      "question": "Will the Binance SOL/USDT 1-minute candle that closes at 2026-12-03T17:59:00Z have a close price above 67.83 USDT?",
+      "question": "Will the Binance SOL/USDT 1-minute candle that closes at 2026-12-03T18:49:00Z have a close price above 67.26 USDT?",
       "outcomes": [
         "YES",
         "NO"
       ],
-      "close_time": "2026-12-03T17:58:30Z",
-      "resolve_by": "2026-12-03T18:09:00Z",
+      "close_time": "2026-12-03T18:48:30Z",
+      "resolve_by": "2026-12-03T18:59:00Z",
       "primary_source": {
         "name": "Binance spot klines API",
-        "url": "https://data-api.binance.vision/api/v3/klines?symbol=SOLUSDT&interval=1m&endTime=1796320739999&limit=1",
+        "url": "https://data-api.binance.vision/api/v3/klines?symbol=SOLUSDT&interval=1m&endTime=1796323739999&limit=1",
         "path": "0.4",
         "expect": {
           "path": "0.6",
-          "equals": "1796320739999"
+          "equals": "1796323739999"
         },
-        "not_before": "2026-12-03T17:59:02Z",
-        "field": "close price (index 4) of the candle with close time 1796320739999 ms"
+        "not_before": "2026-12-03T18:49:02Z",
+        "field": "close price (index 4) of the candle with close time 1796323739999 ms"
       },
       "fallback_source": {
         "name": "Coinbase Exchange SOL-USD 1m candles",
         "url": "https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=60",
-        "field": "close of the candle starting 2026-12-03T17:58:00Z"
+        "field": "close of the candle starting 2026-12-03T18:48:00Z"
       },
       "condition": {
         "metric": "SOLUSDT 1m close",
         "operator": ">",
-        "threshold": "67.83",
+        "threshold": "67.26",
         "precision": "compared at source precision, no rounding",
-        "observation": "the single 1m candle closing at 2026-12-03T17:59:00Z"
+        "observation": "the single 1m candle closing at 2026-12-03T18:49:00Z"
       },
       "edge_cases": {
         "source_unavailable": "If Binance has no candle by resolve_by, use the fallback; if neither publishes, the arbiter rules VOID.",
         "event_cancelled": "Not applicable to a price market."
       },
-      "resolver": "AaWYNZfRiHQt2vbL2ZbQcG9WJpN42UJyV7RFvukuwoCh",
-      "arbiter": "B5sg8KHgrUhCWv4nxHbLwoAzjrTQxecQdqPRTY8hytj",
-      "creator": "4vRpiVJQPjmEkU4TbVu39xAfm2KTGNnfRbNhv8Tt37rJ",
-      "challenge_window_hours": 24,
+      "resolver": "FAqTYJhNEgVWNmvYF7GMMe4TjfxFSREL6N2chY3hT7NQ",
+      "arbiter": "CxbkZVbQBbAGufdN6HDz3yLnw4TfCoZ73ZtcYKUhy8KA",
+      "creator": "HbZsYjTZGGv4RboHwdBZvPLz9NYMQCYDJyHUZMJW7qGG",
+      "challenge_window_hours": 0.005555555555555556,
       "bond_sol": 1
     },
     "v2": {
       "schema": "rulebond/rules@1",
-      "question": "Will the Binance SOL/USDT 1-minute candle that closes at 2026-12-03T17:59:00Z have a close price above 67.83 USDT?",
+      "question": "Will the Binance SOL/USDT 1-minute candle that closes at 2026-12-03T18:49:00Z have a close price above 67.26 USDT?",
       "outcomes": [
         "YES",
         "NO"
       ],
-      "close_time": "2026-12-03T17:58:30Z",
-      "resolve_by": "2026-12-03T18:09:00Z",
+      "close_time": "2026-12-03T18:48:30Z",
+      "resolve_by": "2026-12-03T18:59:00Z",
       "primary_source": {
         "name": "Binance spot klines API",
-        "url": "https://data-api.binance.vision/api/v3/klines?symbol=SOLUSDT&interval=1m&endTime=1796320739999&limit=1",
+        "url": "https://data-api.binance.vision/api/v3/klines?symbol=SOLUSDT&interval=1m&endTime=1796323739999&limit=1",
         "path": "0.4",
         "expect": {
           "path": "0.6",
-          "equals": "1796320739999"
+          "equals": "1796323739999"
         },
-        "not_before": "2026-12-03T17:59:02Z",
-        "field": "close price (index 4) of the candle with close time 1796320739999 ms"
+        "not_before": "2026-12-03T18:49:02Z",
+        "field": "close price (index 4) of the candle with close time 1796323739999 ms"
       },
       "fallback_source": {
         "name": "Coinbase Exchange SOL-USD 1m candles",
         "url": "https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=60",
-        "field": "close of the candle starting 2026-12-03T17:58:00Z"
+        "field": "close of the candle starting 2026-12-03T18:48:00Z"
       },
       "condition": {
         "metric": "SOLUSDT 1m close",
         "operator": ">",
-        "threshold": "67.83",
+        "threshold": "67.26",
         "precision": "compared at source precision, no rounding",
-        "observation": "the single 1m candle closing at 2026-12-03T17:59:00Z"
+        "observation": "the single 1m candle closing at 2026-12-03T18:49:00Z"
       },
       "edge_cases": {
         "source_unavailable": "If Binance has no candle by resolve_by, use the fallback; if neither publishes, the arbiter rules VOID.",
         "event_cancelled": "Not applicable to a price market.",
-        "tie": "A close of exactly 67.83 resolves NO."
+        "tie": "A close of exactly 67.26 resolves NO."
       },
-      "resolver": "AaWYNZfRiHQt2vbL2ZbQcG9WJpN42UJyV7RFvukuwoCh",
-      "arbiter": "B5sg8KHgrUhCWv4nxHbLwoAzjrTQxecQdqPRTY8hytj",
-      "creator": "4vRpiVJQPjmEkU4TbVu39xAfm2KTGNnfRbNhv8Tt37rJ",
-      "challenge_window_hours": 24,
+      "resolver": "FAqTYJhNEgVWNmvYF7GMMe4TjfxFSREL6N2chY3hT7NQ",
+      "arbiter": "CxbkZVbQBbAGufdN6HDz3yLnw4TfCoZ73ZtcYKUhy8KA",
+      "creator": "HbZsYjTZGGv4RboHwdBZvPLz9NYMQCYDJyHUZMJW7qGG",
+      "challenge_window_hours": 0.005555555555555556,
       "bond_sol": 1
     }
   },
   "evidence": {
     "uri": "demo-out/evidence.json",
-    "raw": "[[1796320680000,\"67.83000000\",\"67.86000000\",\"67.78000000\",\"67.80000000\",\"1429.38000000\",1796320739999,\"96945.64897000\",617,\"630.92600000\",\"42789.89048000\",\"0\"]]"
+    "raw": "[[1796323680000,\"67.21000000\",\"67.29000000\",\"67.14000000\",\"67.18000000\",\"5832.61400000\",1796323739999,\"392025.39485000\",885,\"4708.26000000\",\"316450.89090000\",\"0\"]]"
   }
 }

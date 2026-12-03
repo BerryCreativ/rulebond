@@ -4,19 +4,39 @@ import { expect } from "chai";
 import * as fs from "fs";
 import * as path from "path";
 
-type El = { id: string; innerHTML: string; value: string; hidden: boolean; checked: boolean; listeners: Record<string, () => unknown>; addEventListener(e: string, f: () => unknown): void };
+type El = {
+  id: string;
+  innerHTML: string;
+  value: string;
+  hidden: boolean;
+  checked: boolean;
+  listeners: Record<string, () => unknown>;
+  addEventListener(e: string, f: () => unknown): void;
+};
 function setup(search: string, patch?: (file: string, body: string) => string) {
   const els: Record<string, El> = {};
   const g = globalThis as any;
   g.document = {
     getElementById(id: string) {
-      return (els[id] ??= { id, innerHTML: "", value: "", hidden: false, checked: false, listeners: {}, addEventListener(e: string, f: () => unknown) { this.listeners[e] = f; } });
+      return (els[id] ??= {
+        id,
+        innerHTML: "",
+        value: "",
+        hidden: false,
+        checked: false,
+        listeners: {},
+        addEventListener(e: string, f: () => unknown) {
+          this.listeners[e] = f;
+        },
+      });
     },
   };
   g.location = { search };
   const docs = path.join(__dirname, "..", "docs");
   g.fetch = async (u: string) => {
-    const body = patch ? patch(u, fs.readFileSync(path.join(docs, u)).toString()) : fs.readFileSync(path.join(docs, u)).toString();
+    const body = patch
+      ? patch(u, fs.readFileSync(path.join(docs, u)).toString())
+      : fs.readFileSync(path.join(docs, u)).toString();
     return { json: async () => JSON.parse(body), text: async () => body };
   };
   const file = path.join(docs, "app.js");
@@ -36,10 +56,11 @@ describe("viewer (docs/app.js, fake DOM)", () => {
     expect(els.verifyOut.innerHTML).to.not.contain("<script");
   });
 
-  it("flags the demo's 24h-in-the-rules vs short on-chain challenge window", async () => {
+  it("the demo's rules file agrees with the chain: terms check passes with no warning", async () => {
     const els = setup("?demo");
     await settle();
-    expect(els.verifyOut.innerHTML).to.contain("challenge window in the rules is 24h");
+    expect(els.verifyOut.innerHTML).to.contain("agrees with the on-chain close, resolve-by, parties, window and bond");
+    expect(els.verifyOut.innerHTML).to.not.contain("challenge window in the rules is");
   });
 
   it("an unknown ?cluster= shows a clear message instead of a broken request (RB-7)", async () => {
