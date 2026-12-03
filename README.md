@@ -34,7 +34,7 @@ create_market ─► Open ┴─ close_ts ─► propose_outcome (resolver; anyo
                                          │ challenge (anyone else, same bond, different outcome)
                                          ▼
                                      Disputed ─► arbitrate (arbiter) ─► Final
-                                                 right side takes both bonds; VOID refunds both
+                                                 right side takes both bonds; VOID, or an outcome neither side claimed, refunds both
 ```
 
 ## Quick start
@@ -126,7 +126,7 @@ Program ID (localnet and devnet config): `DG4jho3Ts5tCumahADQrYuj4NDqNHqACx5Yu2b
 | `propose_outcome(outcome, evidence_hash, evidence_uri)` | resolver, or anyone after resolve-by | after close, valid outcome, proposer is not the arbiter; moves the bond into the market account |
 | `challenge(claimed_outcome, evidence_hash, evidence_uri)` | anyone but the proposer | inside the window, different outcome (or VOID), challenger is not the arbiter; same bond |
 | `finalize()` | anyone | window passed, no challenge; bond back to the proposer |
-| `arbitrate(outcome)` | arbiter | state Disputed; right side gets both bonds, VOID (255) refunds both |
+| `arbitrate(outcome)` | arbiter | state Disputed; right side gets both bonds; VOID (255), or an outcome neither side claimed, refunds both |
 
 PDAs: `Market = ["market", creator, market_id u64 LE]`, `Amendment = ["amend", market, version u16 LE]`. Field layout is in `sdk/decode.ts` (a dependency-free decoder, tested against the Anchor client). To use a result, read the `Market` account and check `state == Final` and `final_outcome` (255 means VOID).
 

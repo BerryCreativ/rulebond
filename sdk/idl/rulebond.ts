@@ -80,7 +80,8 @@ export type Rulebond = {
       "name": "arbitrate",
       "docs": [
         "Arbiter settles a dispute. Whoever was right gets both bonds.",
-        "If the arbiter rules the market void, each side gets its own bond back."
+        "If the arbiter rules the market void, or for an outcome neither side claimed,",
+        "each side gets its own bond back."
       ],
       "discriminator": [
         105,

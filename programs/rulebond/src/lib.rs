@@ -218,7 +218,8 @@ pub mod rulebond {
     }
 
     /// Arbiter settles a dispute. Whoever was right gets both bonds.
-    /// If the arbiter rules the market void, each side gets its own bond back.
+    /// If the arbiter rules the market void, or for an outcome neither side claimed,
+    /// each side gets its own bond back.
     pub fn arbitrate(ctx: Context<Arbitrate>, outcome: u8) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
         let m = &mut ctx.accounts.market;
@@ -231,7 +232,9 @@ pub mod rulebond {
         let market_ai = m.to_account_info();
         let proposer_ai = ctx.accounts.proposer.to_account_info();
         let challenger_ai = ctx.accounts.challenger.to_account_info();
-        if outcome == OUTCOME_VOID {
+        // VOID, or a ruling for an outcome neither side claimed (a third option in
+        // a multi-outcome market): nobody was right, so each side gets its bond back.
+        if outcome == OUTCOME_VOID || (outcome != m.proposed_outcome && outcome != m.challenge_outcome) {
             move_lamports(&market_ai, &proposer_ai, bond)?;
             move_lamports(&market_ai, &challenger_ai, bond)?;
         } else if outcome == m.proposed_outcome {

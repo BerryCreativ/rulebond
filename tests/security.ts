@@ -101,4 +101,17 @@ describe("review fixes (program)", function () {
     await expectErr(client.challenge(arbiter, mk.arbChallenge, 1, "arbiter challenges", "e"), "ArbiterConflict");
     expect((await client.fetch(mk.arbChallenge)).state).to.deep.equal({ proposed: {} });
   });
+
+  // RB-2
+  it("RB-2: a ruling for an outcome neither side claimed refunds both bonds", async () => {
+    await client.propose(resolver, mk.third, 0, "resolver says A", "e");
+    await client.challenge(challenger, mk.third, 1, "challenger says B", "e");
+    const r = await bal(resolver.publicKey), c = await bal(challenger.publicKey);
+    await client.arbitrate(arbiter, mk.third, 2); // arbiter rules C: both were wrong
+    expect((await bal(resolver.publicKey)) - r).to.equal(BOND);
+    expect((await bal(challenger.publicKey)) - c).to.equal(BOND);
+    const m = await client.fetch(mk.third);
+    expect(m.state).to.deep.equal({ final: {} });
+    expect(m.finalOutcome).to.equal(2);
+  });
 });
