@@ -1,0 +1,37 @@
+{
+  "schema": "rulebond/rules@1",
+  "question": "Will the Binance SOL/USDT 1-minute candle that closes at 2026-12-31T17:00:00Z have a close price above 75.00 USDT?",
+  "outcomes": [
+    "YES",
+    "NO"
+  ],
+  "close_time": "2026-12-31T16:55:00Z",
+  "resolve_by": "2027-01-01T17:00:00Z",
+  "primary_source": {
+    "name": "Binance spot klines API",
+    "url": "https://data-api.binance.vision/api/v3/klines?symbol=SOLUSDT&interval=1m&endTime=1798736399999&limit=1",
+    "field": "close price (index 4) of the one candle returned, whose close time is 1798736399999 ms",
+    "path": "0.4"
+  },
+  "fallback_source": {
+    "name": "Coinbase Exchange SOL-USD 1m candles",
+    "url": "https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=60",
+    "field": "close of the candle starting 2026-12-31T16:59:00Z"
+  },
+  "condition": {
+    "metric": "SOLUSDT 1m close",
+    "operator": ">",
+    "threshold": "75.00",
+    "precision": "0.01, compared at source precision, no rounding",
+    "observation": "the single 1m candle closing at 2026-12-31T17:00:00Z"
+  },
+  "edge_cases": {
+    "tie": "A close of exactly 75.00 resolves NO.",
+    "source_unavailable": "If Binance has no candle by resolve_by, use the fallback source; if neither publishes, the arbiter rules VOID.",
+    "event_cancelled": "Not applicable: price markets cannot be cancelled. A Binance trading halt over the candle uses the fallback source."
+  },
+  "resolver": "resolver: the market creator's published resolver key",
+  "arbiter": "arbiter: an independent multisig named in the market account",
+  "challenge_window_hours": 24,
+  "bond_sol": 0.5
+}

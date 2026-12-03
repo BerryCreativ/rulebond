@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rulebond · locked rules, bonded answers</title>
+<meta name="description" content="Check a Solana prediction market's committed rules, amendment history and bonded resolution. Read-only, no wallet.">
+<style>
+:root{--bg:#0d0f14;--card:#151922;--line:#252b38;--fg:#e7e9ee;--dim:#8b93a3;--ac:#9b7bff;--ok:#3ecf8e;--warn:#f5b84a;--bad:#ff6b6b}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:28px 32px 8px;max-width:1120px;margin:auto}header h1{margin:0;font-size:30px;letter-spacing:-.02em}header h1 span{color:var(--ac)}
+header p{margin:6px 0 0;color:var(--dim);max-width:760px}
+main{max-width:1120px;margin:auto;padding:12px 32px 48px;display:grid;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.card h3{margin:0 0 12px;font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input,select,textarea{background:#0b0d12;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:14px ui-monospace,SFMono-Regular,Menlo,monospace}
+input#addr{flex:1;min-width:320px}textarea{width:100%;min-height:150px;resize:vertical}
+button{background:var(--ac);color:#0d0f14;border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer}button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.label{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.addr{font:15px ui-monospace,Menlo,monospace;word-break:break-all}h2{font-size:21px;margin:14px 0 4px;line-height:1.35}.src{color:var(--dim);font-size:13px;margin:0 0 14px}
+.state{padding:5px 12px;border-radius:999px;font-weight:700;font-size:14px;white-space:nowrap}.s-open{background:#1d2b44;color:#8fb8ff}.s-proposed{background:#3a2f12;color:var(--warn)}.s-disputed{background:#3d1a1d;color:var(--bad)}.s-final{background:#123326;color:var(--ok)}
+.timeline{list-style:none;padding:0;margin:8px 0 18px;display:grid;gap:0}
+.timeline li{display:grid;grid-template-columns:260px 210px 1fr;gap:12px;padding:9px 0 9px 22px;border-left:2px solid var(--line);position:relative;color:var(--dim)}
+.timeline li:before{content:"";position:absolute;left:-7px;top:14px;width:12px;height:12px;border-radius:50%;background:var(--line)}
+.timeline li.done{color:var(--fg)}.timeline li.done:before{background:var(--ac)}.timeline em{font-style:normal;color:var(--dim);font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.grid .wide{grid-column:span 2}code{font:13px ui-monospace,Menlo,monospace;word-break:break-all;color:#cfd5e2}
+.checks{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}.checks li{font-weight:700}.checks li span{font-weight:400;margin-left:8px}
+.pass{color:var(--ok)}.fail{color:var(--bad)}.bad{color:var(--bad)}.okline{color:var(--ok)}
+.hist{border-collapse:collapse;width:100%;margin:8px 0 16px;font-size:14px}.hist td,.hist th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}.hist tr.me td{background:#1c1838}
+.grade{display:inline-flex;align-items:baseline;gap:8px;font-size:44px;font-weight:800;line-height:1}.grade small{font-size:14px;color:var(--dim);font-weight:500}.grade.ok{color:var(--ok)}.grade.warn{color:var(--warn)}.grade.bad{color:var(--bad)}
+.findings{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}.findings li{padding:8px 12px;border-radius:8px;background:#0f1218;border-left:3px solid var(--line)}
+.findings li.error{border-color:var(--bad)}.findings li.warn{border-color:var(--warn)}.findings li.info{border-color:var(--dim)}.fix{color:var(--dim);font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}footer{color:var(--dim);font-size:13px;max-width:1120px;margin:auto;padding:0 32px 32px}
+a{color:var(--ac)}
+@media(max-width:860px){.two,.grid{grid-template-columns:1fr}.grid .wide{grid-column:auto}.timeline li{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Rule<span>bond</span></h1>
+  <p>Lock a prediction market's rules on Solana before trading opens. Settle it with a bonded answer anyone can challenge. This page is read-only: no wallet, no sign-in.</p>
+</header>
+<main>
+  <section class="card">
+    <h3>Open a market</h3>
+    <div class="row">
+      <select id="cluster"><option value="devnet">devnet</option><option value="localnet">localnet</option><option value="custom">custom RPC</option></select>
+      <input id="addr" placeholder="Market address" spellcheck="false">
+      <button id="loadBtn">Load</button>
+      <button id="demoBtn" class="ghost">Recorded demo</button>
+    </div>
+    <div class="row" id="rpcRow" hidden style="margin-top:10px"><input id="rpc" placeholder="https://your-rpc" style="flex:1"></div>
+    <div class="row" style="margin-top:10px"><span class="label">Program</span><input id="program" value="DG4jho3Ts5tCumahADQrYuj4NDqNHqACx5Yu2b8ZTBFq" style="flex:1" spellcheck="false"></div>
+  </section>
+  <section class="card" id="market"><p class="src">Load a market address, or open the recorded demo.</p></section>
+  <div class="two" id="checks" hidden>
+    <section class="card">
+      <h3>Verify the rules</h3>
+      <textarea id="rulesInput" spellcheck="false" placeholder="Paste the market's rules JSON"></textarea>
+      <div class="row" style="margin-top:10px"><button id="verifyBtn">Re-hash and check</button></div>
+      <div id="verifyOut"></div>
+    </section>
+    <section class="card">
+      <h3>Recompute the answer</h3>
+      <p class="src">Fetches the primary source named in the rules, hashes the exact response, reads the field and applies the comparison with exact decimal math.</p>
+      <div class="row" id="useRecordedRow" hidden><label><input type="checkbox" id="useRecorded"> Use the recorded source response instead of fetching live</label></div>
+      <div class="row" style="margin-top:10px"><button id="recomputeBtn">Recompute</button></div>
+      <div id="recomputeOut"></div>
+    </section>
+  </div>
+  <section class="card">
+    <h3>Grade any market's rules</h3>
+    <p class="src">Paste a Rulebond rules file, or plain rule text copied from any prediction market.</p>
+    <textarea id="lintInput" spellcheck="false" placeholder="Rules JSON or plain text"></textarea>
+    <div class="row" style="margin-top:10px"><button id="lintBtn">Grade</button><button id="lintSample" class="ghost">Try a vague example</button></div>
+    <div id="lintOut" style="margin-top:12px"></div>
+  </section>
+</main>
+<footer>Rulebond is open source. Program, CLI and this page: <a href="https://github.com/BerryCreativ/rulebond">github.com/BerryCreativ/rulebond</a>. It never asks for a wallet and never sends a transaction from this page.</footer>
+<script src="app.js"></script>
+</body>
+</html>

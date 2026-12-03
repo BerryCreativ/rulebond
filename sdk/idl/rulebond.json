@@ -1,0 +1,937 @@
+{
+  "address": "DG4jho3Ts5tCumahADQrYuj4NDqNHqACx5Yu2b8ZTBFq",
+  "metadata": {
+    "name": "rulebond",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Rulebond: locked rules and bonded, challengeable resolution for Solana prediction markets"
+  },
+  "instructions": [
+    {
+      "name": "amend_rules",
+      "docs": [
+        "Change the rules before close. The old and new hash are kept forever in an",
+        "Amendment account, so traders can see what changed and when."
+      ],
+      "discriminator": [
+        142,
+        4,
+        165,
+        222,
+        129,
+        10,
+        144,
+        202
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "amendment",
+          "writable": true
+        },
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "new_rules_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "new_rules_uri",
+          "type": "string"
+        },
+        {
+          "name": "reason_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "arbitrate",
+      "docs": [
+        "Arbiter settles a dispute. Whoever was right gets both bonds.",
+        "If the arbiter rules the market void, each side gets its own bond back."
+      ],
+      "discriminator": [
+        105,
+        91,
+        110,
+        150,
+        216,
+        11,
+        142,
+        142
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "arbiter",
+          "signer": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "proposer",
+          "writable": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "challenger",
+          "writable": true,
+          "relations": [
+            "market"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "outcome",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "challenge",
+      "docs": [
+        "Challenge a proposal inside the window by posting the same bond."
+      ],
+      "discriminator": [
+        16,
+        107,
+        14,
+        39,
+        244,
+        150,
+        81,
+        187
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "challenger",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "claimed_outcome",
+          "type": "u8"
+        },
+        {
+          "name": "evidence_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "evidence_uri",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "create_market",
+      "docs": [
+        "Create a market's rule commitment. Called once, before trading opens."
+      ],
+      "discriminator": [
+        103,
+        226,
+        97,
+        235,
+        200,
+        188,
+        251,
+        254
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        },
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "CreateMarketArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "finalize",
+      "docs": [
+        "Permissionless: after an unchallenged window, the proposal becomes final",
+        "and the proposer's bond is returned."
+      ],
+      "discriminator": [
+        171,
+        61,
+        218,
+        56,
+        127,
+        115,
+        12,
+        217
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "proposer",
+          "writable": true,
+          "relations": [
+            "market"
+          ]
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "propose_outcome",
+      "docs": [
+        "Propose the outcome after close, with evidence, and post the bond.",
+        "Only the resolver may propose until resolve_by_ts; after that anyone may."
+      ],
+      "discriminator": [
+        147,
+        78,
+        55,
+        89,
+        179,
+        236,
+        26,
+        248
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "proposer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "outcome",
+          "type": "u8"
+        },
+        {
+          "name": "evidence_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "evidence_uri",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Amendment",
+      "discriminator": [
+        214,
+        218,
+        178,
+        228,
+        182,
+        23,
+        55,
+        17
+      ]
+    },
+    {
+      "name": "Market",
+      "discriminator": [
+        219,
+        190,
+        213,
+        55,
+        0,
+        227,
+        198,
+        154
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "MarketCreated",
+      "discriminator": [
+        88,
+        184,
+        130,
+        231,
+        226,
+        84,
+        6,
+        58
+      ]
+    },
+    {
+      "name": "MarketFinalized",
+      "discriminator": [
+        83,
+        62,
+        66,
+        204,
+        37,
+        76,
+        234,
+        179
+      ]
+    },
+    {
+      "name": "OutcomeChallenged",
+      "discriminator": [
+        34,
+        154,
+        172,
+        36,
+        33,
+        234,
+        178,
+        85
+      ]
+    },
+    {
+      "name": "OutcomeProposed",
+      "discriminator": [
+        100,
+        79,
+        89,
+        60,
+        234,
+        81,
+        68,
+        43
+      ]
+    },
+    {
+      "name": "RulesAmended",
+      "discriminator": [
+        131,
+        35,
+        161,
+        31,
+        40,
+        183,
+        218,
+        71
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "UriTooLong",
+      "msg": "URI is longer than 200 bytes"
+    },
+    {
+      "code": 6001,
+      "name": "BadOutcomeCount",
+      "msg": "Outcome count must be 2 to 16"
+    },
+    {
+      "code": 6002,
+      "name": "CloseInPast",
+      "msg": "Close time must be in the future"
+    },
+    {
+      "code": 6003,
+      "name": "BadResolveBy",
+      "msg": "Resolve-by time must be after close"
+    },
+    {
+      "code": 6004,
+      "name": "BadChallengeWindow",
+      "msg": "Challenge window must be 1 second to 30 days"
+    },
+    {
+      "code": 6005,
+      "name": "ZeroBond",
+      "msg": "Bond must be greater than zero"
+    },
+    {
+      "code": 6006,
+      "name": "ArbiterIsResolver",
+      "msg": "Arbiter must be different from the resolver"
+    },
+    {
+      "code": 6007,
+      "name": "EmptyHash",
+      "msg": "Rules hash is empty"
+    },
+    {
+      "code": 6008,
+      "name": "NotCreator",
+      "msg": "Only the market creator can do this"
+    },
+    {
+      "code": 6009,
+      "name": "WrongState",
+      "msg": "Market is not in the right state for this"
+    },
+    {
+      "code": 6010,
+      "name": "AmendAfterClose",
+      "msg": "Rules cannot change after close"
+    },
+    {
+      "code": 6011,
+      "name": "SameHash",
+      "msg": "New rules hash equals the current one"
+    },
+    {
+      "code": 6012,
+      "name": "NotClosed",
+      "msg": "Market has not closed yet"
+    },
+    {
+      "code": 6013,
+      "name": "BadOutcome",
+      "msg": "Outcome index is out of range"
+    },
+    {
+      "code": 6014,
+      "name": "NotResolver",
+      "msg": "Only the resolver can propose before the resolve-by time"
+    },
+    {
+      "code": 6015,
+      "name": "WindowClosed",
+      "msg": "Challenge window has closed"
+    },
+    {
+      "code": 6016,
+      "name": "WindowOpen",
+      "msg": "Challenge window is still open"
+    },
+    {
+      "code": 6017,
+      "name": "SelfChallenge",
+      "msg": "Proposer cannot challenge their own proposal"
+    },
+    {
+      "code": 6018,
+      "name": "SameOutcome",
+      "msg": "Challenge must claim a different outcome"
+    },
+    {
+      "code": 6019,
+      "name": "NotArbiter",
+      "msg": "Only the arbiter can do this"
+    },
+    {
+      "code": 6020,
+      "name": "WrongAccount",
+      "msg": "Account does not match the market record"
+    },
+    {
+      "code": 6021,
+      "name": "Insolvent",
+      "msg": "Market account cannot cover this payout"
+    }
+  ],
+  "types": [
+    {
+      "name": "Amendment",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "version",
+            "type": "u16"
+          },
+          {
+            "name": "prev_rules_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "new_rules_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "new_rules_uri",
+            "type": "string"
+          },
+          {
+            "name": "reason_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "ts",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreateMarketArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "rules_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "rules_uri",
+            "type": "string"
+          },
+          {
+            "name": "outcome_count",
+            "type": "u8"
+          },
+          {
+            "name": "close_ts",
+            "type": "i64"
+          },
+          {
+            "name": "resolve_by_ts",
+            "type": "i64"
+          },
+          {
+            "name": "challenge_window",
+            "type": "i64"
+          },
+          {
+            "name": "bond_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "resolver",
+            "type": "pubkey"
+          },
+          {
+            "name": "arbiter",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Market",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "market_id",
+            "type": "u64"
+          },
+          {
+            "name": "resolver",
+            "type": "pubkey"
+          },
+          {
+            "name": "arbiter",
+            "type": "pubkey"
+          },
+          {
+            "name": "rules_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "rules_uri",
+            "type": "string"
+          },
+          {
+            "name": "outcome_count",
+            "type": "u8"
+          },
+          {
+            "name": "close_ts",
+            "type": "i64"
+          },
+          {
+            "name": "resolve_by_ts",
+            "type": "i64"
+          },
+          {
+            "name": "challenge_window",
+            "type": "i64"
+          },
+          {
+            "name": "bond_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "version",
+            "type": "u16"
+          },
+          {
+            "name": "state",
+            "type": {
+              "defined": {
+                "name": "MarketState"
+              }
+            }
+          },
+          {
+            "name": "created_ts",
+            "type": "i64"
+          },
+          {
+            "name": "last_amended_ts",
+            "type": "i64"
+          },
+          {
+            "name": "proposer",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposed_outcome",
+            "type": "u8"
+          },
+          {
+            "name": "evidence_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "evidence_uri",
+            "type": "string"
+          },
+          {
+            "name": "proposed_ts",
+            "type": "i64"
+          },
+          {
+            "name": "challenger",
+            "type": "pubkey"
+          },
+          {
+            "name": "challenge_outcome",
+            "type": "u8"
+          },
+          {
+            "name": "challenge_evidence_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "challenge_evidence_uri",
+            "type": "string"
+          },
+          {
+            "name": "challenged_ts",
+            "type": "i64"
+          },
+          {
+            "name": "final_outcome",
+            "type": "u8"
+          },
+          {
+            "name": "finalized_ts",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "rules_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "close_ts",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketFinalized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "final_outcome",
+            "type": "u8"
+          },
+          {
+            "name": "disputed",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketState",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Open"
+          },
+          {
+            "name": "Proposed"
+          },
+          {
+            "name": "Disputed"
+          },
+          {
+            "name": "Final"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OutcomeChallenged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "challenger",
+            "type": "pubkey"
+          },
+          {
+            "name": "claimed_outcome",
+            "type": "u8"
+          },
+          {
+            "name": "evidence_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "OutcomeProposed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposer",
+            "type": "pubkey"
+          },
+          {
+            "name": "outcome",
+            "type": "u8"
+          },
+          {
+            "name": "evidence_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "RulesAmended",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "version",
+            "type": "u16"
+          },
+          {
+            "name": "prev_rules_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "new_rules_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

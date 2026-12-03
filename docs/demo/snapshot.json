@@ -1,0 +1,97 @@
+{
+  "note": "Recorded from a localnet run of scripts/demo.ts. Account bytes are exactly as returned by the RPC.",
+  "recorded_at": "2026-12-03T17:42:05.161Z",
+  "cluster": "localnet",
+  "program_id": "DG4jho3Ts5tCumahADQrYuj4NDqNHqACx5Yu2b8ZTBFq",
+  "market": {
+    "address": "n7g7RD7Gd5vNLg4GMWbXfNVCtb4RTq47UPvBHBGPLTb",
+    "data": "277VNwDjxposZ9DdMPqqWPTZaeQXrQHv/n5merNhAhEVefC/kqcVpo9X/jyiAQAA4Kj1Ce+jAPsYr9KMCHpwuYpt3sCs2pXFsuLhYDDEQG3RigXL05/ClbSD3H9jg9xKV1YDz0rJv/VoBxYWTtdC5F/KSI7mnxwxdSyBN3PjysekX2E6c2qOTUSKL6KmT1FBFgAAAGRlbW8tb3V0L3J1bGVzLXYyLmpzb24CyqkRawAAAABArBFrAAAAABQAAAAAAAAAAMqaOwAAAAACAAOOqRFrAAAAAI6pEWsAAAAA4Kj1Ce+jAPsYr9KMCHpwuYpt3sCs2pXFsuLhYDDEQG0AgZXrFWfxSeEnGRpZOA8lBBJe7RpfXw2l0npF5Zb/GVUWAAAAZGVtby1vdXQvZXZpZGVuY2UuanNvbuupEWsAAAAA6mINNHnCym0D4aulWsAk6Q9SfdicSPRhspxp17xsMO8B/pq9NV5VKMZgPKeFtBwfG05iRwRcjadSCumNWfzudn8cAAAAaHR0cHM6Ly9leGFtcGxlLm9yZy9teS1jbGFpbeupEWsAAAAAAOypEWsAAAAA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  },
+  "amendments": [
+    {
+      "address": "bWEp96GXpmhWuAW9ybuTyQ9e4JoHgK9vBPXkzznJTCG",
+      "data": "1tqy5LYXNxELjq7e1hPo0dO36HGWYfSfsVMuaL3esOWd7m3CfXWFUgIAgnORHSOgmh/U4kvENQKzEJLPDNLLYCg6f8+PX9Lr8zFfykiO5p8cMXUsgTdz48rHpF9hOnNqjk1Eii+ipk9RQRYAAABkZW1vLW91dC9ydWxlcy12Mi5qc29ueBQ/ptCfN/OBu/0Q8BruvOtnhrPvsHpGzeAbdAc4AiKOqRFrAAAAAP4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+  ],
+  "rules": {
+    "v1": {
+      "schema": "rulebond/rules@1",
+      "question": "Will the Binance SOL/USDT 1-minute candle that closes at 2026-12-03T17:42:00Z have a close price above 68.13 USDT?",
+      "outcomes": [
+        "YES",
+        "NO"
+      ],
+      "close_time": "2026-12-03T17:41:30Z",
+      "resolve_by": "2026-12-03T17:52:00Z",
+      "primary_source": {
+        "name": "Binance spot klines API",
+        "url": "https://data-api.binance.vision/api/v3/klines?symbol=SOLUSDT&interval=1m&endTime=1796319719999&limit=1",
+        "path": "0.4",
+        "field": "close price (index 4) of the candle with close time 1796319719999 ms"
+      },
+      "fallback_source": {
+        "name": "Coinbase Exchange SOL-USD 1m candles",
+        "url": "https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=60",
+        "field": "close of the candle starting 2026-12-03T17:41:00Z"
+      },
+      "condition": {
+        "metric": "SOLUSDT 1m close",
+        "operator": ">",
+        "threshold": "68.13",
+        "precision": "compared at source precision, no rounding",
+        "observation": "the single 1m candle closing at 2026-12-03T17:42:00Z"
+      },
+      "edge_cases": {
+        "source_unavailable": "If Binance has no candle by resolve_by, use the fallback; if neither publishes, the arbiter rules VOID.",
+        "event_cancelled": "Not applicable to a price market."
+      },
+      "resolver": "G7ykYzAyNJwbdrPMTBCC5K76Mq4ovWntjgAvJdCoSW1r",
+      "arbiter": "F6xH41PPGPw9qE42UwUSdg7pd6mCLbLYNcXyjq3hksns",
+      "creator": "3zLkjR45sQprdkRh7tWZkcjVCQa3fdydBbrXjbJrnXQ1",
+      "challenge_window_hours": 24,
+      "bond_sol": 1
+    },
+    "v2": {
+      "schema": "rulebond/rules@1",
+      "question": "Will the Binance SOL/USDT 1-minute candle that closes at 2026-12-03T17:42:00Z have a close price above 68.13 USDT?",
+      "outcomes": [
+        "YES",
+        "NO"
+      ],
+      "close_time": "2026-12-03T17:41:30Z",
+      "resolve_by": "2026-12-03T17:52:00Z",
+      "primary_source": {
+        "name": "Binance spot klines API",
+        "url": "https://data-api.binance.vision/api/v3/klines?symbol=SOLUSDT&interval=1m&endTime=1796319719999&limit=1",
+        "path": "0.4",
+        "field": "close price (index 4) of the candle with close time 1796319719999 ms"
+      },
+      "fallback_source": {
+        "name": "Coinbase Exchange SOL-USD 1m candles",
+        "url": "https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=60",
+        "field": "close of the candle starting 2026-12-03T17:41:00Z"
+      },
+      "condition": {
+        "metric": "SOLUSDT 1m close",
+        "operator": ">",
+        "threshold": "68.13",
+        "precision": "compared at source precision, no rounding",
+        "observation": "the single 1m candle closing at 2026-12-03T17:42:00Z"
+      },
+      "edge_cases": {
+        "source_unavailable": "If Binance has no candle by resolve_by, use the fallback; if neither publishes, the arbiter rules VOID.",
+        "event_cancelled": "Not applicable to a price market.",
+        "tie": "A close of exactly 68.13 resolves NO."
+      },
+      "resolver": "G7ykYzAyNJwbdrPMTBCC5K76Mq4ovWntjgAvJdCoSW1r",
+      "arbiter": "F6xH41PPGPw9qE42UwUSdg7pd6mCLbLYNcXyjq3hksns",
+      "creator": "3zLkjR45sQprdkRh7tWZkcjVCQa3fdydBbrXjbJrnXQ1",
+      "challenge_window_hours": 24,
+      "bond_sol": 1
+    }
+  },
+  "evidence": {
+    "uri": "demo-out/evidence.json",
+    "raw": "[[1796319660000,\"68.15000000\",\"68.17000000\",\"68.09000000\",\"68.16000000\",\"2120.27900000\",1796319719999,\"144450.19916000\",1087,\"1169.82200000\",\"79688.51134000\",\"0\"]]"
+  }
+}

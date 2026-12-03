@@ -1,0 +1,11 @@
+{
+  "schema": "rulebond/rules@1",
+  "question": "Will SOL have a major rally by the end of the year?",
+  "outcomes": ["YES", "NO"],
+  "close_time": "2026-12-31 23:59",
+  "resolve_by": "2027-01-02 23:59",
+  "primary_source": { "name": "credible news reports" },
+  "resolver": "team",
+  "arbiter": "team",
+  "challenge_window_hours": 2
+}

@@ -1,0 +1,3 @@
+This market resolves YES if the price of SOL is above $75 at noon on December 31.
+The resolution source will be a credible major exchange. The team may clarify these
+rules at its discretion if something unexpected happens.
